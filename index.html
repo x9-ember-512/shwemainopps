@@ -1279,7 +1279,7 @@
 
 <!-- v1.24 — No-3 — Owner Panel Messages panel — ခေါင်းလောင်းနှိပ်ရင် စာရင်းဝင်ကြည့်လို့ရမယ် -->
 <div id="bellPanel" class="bell-panel">
-  <div class="bell-head"><i class="fa-solid fa-bell"></i><span data-i18n="bell_title">Owner Messages</span><button class="bell-close" onclick="bellClose()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="bell-head"><i class="fa-solid fa-bell"></i><span data-i18n="bell_title">Messages</span><button class="bell-close" onclick="bellClose()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
   <div id="bellList"><div class="empty-note" data-i18n="bell_empty">No messages yet.</div></div>
 </div>
 
@@ -1737,15 +1737,15 @@
       <div id="ablList"><div class="empty-note" data-i18n="abl_empty">No Auto Betting data yet. Start a run first.</div></div>
     </div>
     <div id="ablDetailView" style="display:none;">
-      <!-- v1.25 — No-3 — Back Button = အားလုံးအပေါ်ဆုံးမှာ (SetUp Information button အပေါ်) -->
-      <div class="abl-detail-head">
-        <button class="abl-back" onclick="ablBack()" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
-      </div>
       <div class="abl-detail-title" id="ablDetailTitle" style="margin-bottom:10px;">—</div>
       <div class="filter-chips" id="ablTabs">
         <button class="chip selected" data-t="bh" onclick="ablSetTab('bh')"><span data-i18n="abl_tab_bh">Betting History</span></button>
         <button class="chip" data-t="st" onclick="ablSetTab('st')"><span data-i18n="abl_tab_st">Statistics &amp; History</span></button>
         <button class="chip" data-t="lg" onclick="ablSetTab('lg')"><span data-i18n="abl_tab_lg">SetUp Information</span></button>
+      </div>
+      <!-- v1.25 — No-3 — Back Button = SetUp Information tab ရဲ့ အောက်မှာ -->
+      <div class="abl-detail-head" style="margin-top:10px;">
+        <button class="abl-back" onclick="ablBack()" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
       </div>
       <div id="ablDetailBody"></div>
     </div>
@@ -2307,7 +2307,7 @@ const GAMES = [
 ];
 
 // ---- i18n ----
-let currentLang = localStorage.getItem('shweLang') || 'mm';
+let currentLang = localStorage.getItem('shweLang') || 'en';
 function t(mm, en) { return currentLang === 'mm' ? mm : en; }
 
 const I18N = {
@@ -2336,7 +2336,7 @@ const I18N = {
     notif_bet: 'Bet Success', notif_win: 'Win', notif_fail: 'Fail',
     bs_game_lbl: 'Game Name - ', bs_period_lbl: 'Period Number - ', bs_type_lbl: 'Type - ', bs_total_lbl: 'Total amount K',
     log_f_all: 'All', log_f_bets: 'Bets', log_f_ability: 'Ability', log_f_system: 'System',
-    bell_title: 'Owner Messages', bell_empty: 'No messages yet.',
+    bell_title: 'Messages', bell_empty: 'No messages yet.',
     abl_title: 'Auto Betting List', abl_empty: 'No Auto Betting data yet. Start a run first.',
     abl_tab_bh: 'Betting History', abl_tab_st: 'Statistics & History', abl_tab_lg: 'SetUp Information',
     log_period: 'Period — ', log_bet: 'Bet — ',
@@ -2457,7 +2457,7 @@ const I18N = {
     notif_bet: 'လောင်းလိုက်ပါသည်', notif_win: 'နိုင်ပါသည်', notif_fail: 'ရှုံးပါသည်',
     bs_game_lbl: 'ဂိမ်း - ', bs_period_lbl: 'ပီရီယိဒ် နံပါတ် - ', bs_type_lbl: 'အမျိုးအစား - ', bs_total_lbl: 'စုစုပေါင်း ပမာဏ K',
     log_f_all: 'အားလုံး', log_f_bets: 'လောင်းကြေး', log_f_ability: 'Ability', log_f_system: 'System',
-    bell_title: 'Owner Messages', bell_empty: 'စာမရှိသေးပါ။',
+    bell_title: 'မက်ဆေ့ချ်များ', bell_empty: 'စာမရှိသေးပါ။',
     abl_title: 'Auto Betting List', abl_empty: 'Auto Betting Data မရှိသေးပါ။ Run စတင်ပါ။',
     abl_tab_bh: 'Betting History', abl_tab_st: 'Statistics & History', abl_tab_lg: 'SetUp Information',
     log_period: 'ပီရီယိဒ် — ', log_bet: 'လောင်းငွေ — ',
@@ -2891,7 +2891,15 @@ async function doLogin() {
     cancelLoginJob();
     setLoginStatus('');
     resetLoginBtn();
-    showError('phoneError', I18N[currentLang].error + (e.message || 'unknown'));
+    const em = String((e && e.message) || 'unknown');
+    if (/PERMISSION_DENIED|permission_denied/i.test(em)) {
+      // v1.31 — Firebase RTDB rules က shwe_web_login / shwe_web_sessions ကို မခွင့်ပြုသေးရင် ဒီ error လာတယ်
+      showError('phoneError', t(
+        'Firebase ခွင့်ပြုချက် မရှိပါ — Firebase Console မှာ shwe_web_login / shwe_web_sessions rule ထည့်ပါ။',
+        'Firebase permission denied — add the shwe_web_* rules in Firebase Console.'));
+    } else {
+      showError('phoneError', I18N[currentLang].error + em);
+    }
   }
 }
 
