@@ -4338,6 +4338,26 @@ let betSwitching = null; // Game ပြောင်း Animation အတွင်
 let betShownKey = null, betShownFirst = null, betShownLen = -1;   // လက်ရှိ ပြထားတဲ့ data — မပြောင်းရင် ထပ်မဆွဲဘူး
 let betShownIds = [];   // v1.28 — C — ဇယားထဲ ပြထားတဲ့ Period စာရင်း — row အသစ်တစ်ခုပဲ ထည့်ဖို့ နှိုင်းစစ်ရန်
 const BET_CD = { w30: 30, w1: 60, trx: 60 };   // တစ်ပွဲ အချိန် (စက္ကန့်)
+// v1.29 — Sync — Result ရောက်ချိန်နဲ့ Countdown/History ကို တစ်ပြိုင်နက် ထိန်းရန် state
+let betHoldStart = {};       // gameKey → ms — result မရသေးခင် 00:00 ရပ်ထားတဲ့ အစချိန်
+let betResultPolling = {};   // gameKey → true — /results ကို ၁ စက္ကန့်ခြား ဆက်ယူနေသည်
+let betPollAfter = {};       // gameKey → ms — poll ပြန်မစမီ စောင့်ချိန် (cooldown)
+function betBigPeriod(p) { const s = String(p === null || p === undefined ? '' : p); return /^\d+$/.test(s) ? BigInt(s) : null; }
+function betLatestPeriod(key) {
+  const g = BET_GAMES.find(x => x.key === key);
+  const list = betCache[key];
+  if (!g || !list || !list.length) return null;
+  return betBigPeriod(betPeriodOf(g.type, list[0]));
+}
+// Platform open issue က ဇယားထဲက နောက်ဆုံး Result ထက် ပွဲ ၁ ခုထက် ကျော်ရှေ့နေရင် = ရလဒ် မရသေးသေးပါ (missing period ကို ပြန်ပေးမယ်)
+function betPendingPeriod(key) {
+  const pi = platIssue[key];
+  if (!pi || !pi.issueNumber || Date.now() - pi.at > 12000) return null;
+  const latest = betLatestPeriod(key);
+  const iss = betBigPeriod(pi.issueNumber);
+  if (latest === null || iss === null || iss <= latest + 1n) return null;
+  return (latest + 1n).toString();
+}
 
 // =====================================================================
 // v1.15 — No-5 — Engine Web API (Real Auto Betting)
@@ -4593,8 +4613,15 @@ function periodOfLuckyCard(key) {
 function betCdFor(key) {
   const pi = platIssue[key];
   if (pi && pi.endAt && Date.now() - pi.at < 12000) {
+    // v1.29 — Sync — Result မရသေးခင် 00:00 မှာ ရပ်စောင့် (အများဆုံး 15s) — Result ရောက်တာနဲ့ ကျန်စက္ကန့်ကနေ ချက်ချင်းဆက်
+    //   Clock နဲ့ History/Period/Lucky Card ဂဏန်းတွေ တစ်ပြိုင်နက် ပြောင်းမယ် — Lock အချိန်လည်း platform အတိုင်း အတိအကျ
+    if (betPendingPeriod(key)) {
+      if (!betHoldStart[key]) betHoldStart[key] = Date.now();
+      if (Date.now() - betHoldStart[key] < 15000) return 0;
+    } else if (betHoldStart[key]) betHoldStart[key] = 0;
     return Math.max(0, Math.min(BET_CD[key], Math.ceil((pi.endAt - Date.now()) / 1000)));
   }
+  betHoldStart[key] = 0;   // v1.29 — platform issue မရခဏ — anchor path (00:00 hold ကို anchor က ကိုင်ထားပြီးသား)
   const a = betCdAnchor[key];
   if (!a) return Math.max(0, betWallCd(key));   // anchor မရှိသေး — ခန့်မှန်းပြ
   return Math.max(0, BET_CD[key] - Math.floor((Date.now() - a) / 1000));   // 00:00 မှာ ရပ်စောင့်
@@ -4632,19 +4659,13 @@ function betTickTimer() {
     const lbl = abGameShortOf(abGameKey());
     if (abChip.textContent !== lbl) abChip.textContent = lbl;
   }
-  // v1.15 — No-8 — CD 0 ရောက်ရင် platform API ကနေ ရလဒ် ချက်ချင်း ယူပြီး Unpaid bet တွေ settle —
-  //   00:00 ပြနေလည်း Unpaid စောင့်မနေရအောင် (Firebase results feed နောက်ကျတာ မစောင့်တော့ဘူး)
-  // v1.28 — A+C — Unpaid မရှိလည်း CD 0 မှာ /results ယူမယ် — ရလဒ်ကို cache/table ထဲ ချက်ချင်းထည့်မယ် (mirror feed ကို မစောင့်ဘူး)
-  if (cd === 0 && userData) {
-    const st = betApiFetch[betGame] || (betApiFetch[betGame] = { period: '' });
-    const curPeriod = ($('lcPeriod').textContent || '').trim();
-    if (!st.busy && st.period !== curPeriod) {
-      st.busy = true; st.period = curPeriod;
-      betFetchResultsNow(betGame).finally(() => { st.busy = false; });
+  // v1.29 — Sync — CD 0 (သို့) platform issue က cache result ထက် ရှေ့ရောက်နေရင် /results ကို ၁ စက္ကန့်ခြား ဆက်ယူမယ် —
+  //   ရလဒ် ရောက်တာနဲ့ ချက်ချင်းရပ် · mirror feed ကို မစောင့်ဘူး
+  if (userData) {
+    const pending = betPendingPeriod(betGame);
+    if ((cd === 0 || pending) && !betResultPolling[betGame] && Date.now() > (betPollAfter[betGame] || 0)) {
+      betFetchResultsNow(betGame);
     }
-  } else if (cd > 0) {
-    const st0 = betApiFetch[betGame];
-    if (st0 && st0.period) st0.period = '';   // ပွဲအသစ် စပြီ — နောက် CD 0 မှာ ပြန် fetch လုပ်မယ်
   }
   // Round-9 No-3 — Bet Lock Cover — WinGo 30s / WinGo 1Min = 6s အောက် · Trx 1Min = 12s အောက် ရောက်ရင်
   //   Lucky Card ရော Big/Small Button ကိုပါ ဖုံးပြီး ကျန်စက္ကန့်ဂဏန်းကြီး ပြမယ် (1image design) — 6s/12s အောက် Bet လုပ်လို့ မရဘူးဆိုတာ User သိရအောင်
@@ -4817,7 +4838,9 @@ function betUpdateLuckyPeriod() {
   if (!el) return;
   // v1.18 — No-2/No-5 — Betting Page period = platform open round (backend issue), mirror latest+1 only as fallback
   const bp = platIssue[betGame];
-  if (bp && bp.issueNumber && Date.now() - bp.at < 12000) el.textContent = bp.issueNumber;   // v1.22 — B-1.7 — freshness = 12s
+  const pendP = betPendingPeriod(betGame);   // v1.29 — Sync — ရလဒ် မရသေးရင် issue အသစ် မပြသေးဘူး — pending period (History + 1) ပဲ ပြမယ်
+  if (pendP) el.textContent = pendP;
+  else if (bp && bp.issueNumber && Date.now() - bp.at < 12000) el.textContent = bp.issueNumber;   // v1.22 — B-1.7 — freshness = 12s
   else { const list = betCache[betGame]; el.textContent = (list && list.length) ? betLuckyPeriodOf(betGameDef().type, list[0]) : '—'; }
   // Round-11 No-2 — Auto Lucky Card — Period Number sync (မဖျောက်တော့ဘူး)
   // v1.18 — running → the engine's target period (live.period) · not running → platform issue
@@ -4830,18 +4853,21 @@ function betUpdateLuckyPeriod() {
     //   လုပ်လို့ settle စောင့်ချိန်အတွင်း Platform က ပွဲအသစ် ကူးသွားပြီးလည်း ပွဲအဟောင်းပဲ ပြနေတာ —
     //   Platform /issue (2.6s poll) က အရင်ယုံမယ် — မရရင်မှ Engine ရဲ့ target period —
     //   Betting Page Lucky Card လိုပဲ Platform နဲ့ တပြိုင်နက လိုက်သွားမယ်
+    const pendA = betPendingPeriod(ak);   // v1.29 — Sync — ရလဒ် မရသေးရင် issue အသစ် မပြသေးဘူး
     if (runningA) {
       const ap2 = platIssue[ak];
       // v1.22 — N3C — Unpaid ဖြစ်နေတဲ့ပွဲ (Win/Lose မသတ်မှတ်ရသေး) — Period အသစ် +1 မပြရဘူး —
       //   unpaidPeriod အတိအကျပဲ ပြမယ် — settle ပြီးရင် (backend unpaidPeriod=null) နောက်ပွဲ ပြန်လိုက်မယ်
       if (lsA.unpaidPeriod) {
         abPeriod.textContent = String(lsA.unpaidPeriod);
-      } else if (ap2 && ap2.issueNumber && Date.now() - ap2.at < 12000) abPeriod.textContent = ap2.issueNumber;
+      } else if (pendA) abPeriod.textContent = pendA;
+      else if (ap2 && ap2.issueNumber && Date.now() - ap2.at < 12000) abPeriod.textContent = ap2.issueNumber;
       else if (lsA.period) abPeriod.textContent = String(lsA.period);
       else { const alist2 = betCache[ak]; const adef2 = BET_GAMES.find(g => g.key === ak) || BET_GAMES[0]; abPeriod.textContent = (alist2 && alist2.length) ? betLuckyPeriodOf(adef2.type, alist2[0]) : '—'; }
     } else {
       const ap = platIssue[ak];
-      if (ap && ap.issueNumber && Date.now() - ap.at < 12000) abPeriod.textContent = ap.issueNumber;
+      if (pendA) abPeriod.textContent = pendA;
+      else if (ap && ap.issueNumber && Date.now() - ap.at < 12000) abPeriod.textContent = ap.issueNumber;
       else { const alist = betCache[ak]; const adef = BET_GAMES.find(g => g.key === ak) || BET_GAMES[0]; abPeriod.textContent = (alist && alist.length) ? betLuckyPeriodOf(adef.type, alist[0]) : '—'; }
     }
   }
@@ -5505,28 +5531,36 @@ function betMergeFeed(gameKey, type, list) {
 // v1.15 — No-8 — Engine API ကနေ ရလဒ် ချက်ချင်း fetch ပြီး Unpaid bet တွေ settle —
 //   00:00 ပြနေလည်း ရလဒ် စောင့်မနေရအောင် (platform result list — GetNoaverageEmerdList) ·
 // v1.28 — A+C — ရလဒ်ကို betCache/table ထဲ ချက်ချင်း ပေါင်းထည့် (mirror feed ကို မစောင့်ဘူး) —
-//   ရလဒ်အသစ် မရသေးရင် 2 s စောင့် ပြန်ယူ (ရလဒ်ရောက်တာနဲ့ ချက်ချင်းရပ်) · Engine API မရနိုင်ရင် Firebase feed fallback
+// v1.29 — Sync — ရလဒ် မရသေးသရွေ့ ၁ စက္ကန့်ခြား ဆက်ယူ (အများဆုံး 20 ကြိမ်) — ရလဒ် ရောက်တာနဲ့ ချက်ချင်းရပ် ·
+//   Engine API မရနိုင်ရင် Firebase feed fallback က ဆက်လုပ်မယ်
 async function betFetchResultsNow(gameKey) {
-  if (!userData) return;
+  if (!userData || betResultPolling[gameKey]) return;
   const gdef = BET_GAMES.find(g => g.key === gameKey);
   if (!gdef) return;
-  const cacheOld = betCache[gameKey];
-  const cacheFirst = (cacheOld && cacheOld.length) ? betPeriodOf(gdef.type, cacheOld[0]) : null;
-  for (let i = 0; i < 3; i++) {
-    try {
-      const r = await fbRpc('/results', { gameKey, pageSize: 10, pageNo: 1 }, 15000);   // v1.20 — Firebase bridge
-      if (r && r.ok && Array.isArray(r.list) && r.list.length) {
-        const gotFirst = betPeriodOf(gdef.type, r.list[0]);
-        const merged = betMergeResults(gameKey, r.list);
-        if (merged) {
-          if (gameKey === betGame) { betSetDot('connected'); betRenderTable({ anim: 'auto' }); if (histTab === 'chats') betRenderChats(); }
-          if (gameKey === abGameKey()) betUpdateLuckyPeriod();
+  betResultPolling[gameKey] = Date.now();
+  try {
+    const latest0 = betLatestPeriod(gameKey);
+    const want = (latest0 === null) ? null : latest0 + 1n;   // ဒီ period ရဲ့ ရလဒ် ရောက်မှ ရပ်မယ်
+    for (let i = 0; i < 20; i++) {
+      try {
+        const r = await fbRpc('/results', { gameKey, pageSize: 10, pageNo: 1 }, 15000);   // v1.20 — Firebase bridge
+        if (r && r.ok && Array.isArray(r.list) && r.list.length) {
+          const merged = betMergeResults(gameKey, r.list);
+          if (merged) {
+            if (gameKey === betGame) { betSetDot('connected'); betRenderTable({ anim: 'auto' }); if (histTab === 'chats') betRenderChats(); }
+            if (gameKey === abGameKey()) betUpdateLuckyPeriod();
+          }
+          betSettleGame(gameKey, betCache[gameKey] || r.list);   // Unpaid ရှိမှ အလုပ်လုပ်မယ်
         }
-        betSettleGame(gameKey, betCache[gameKey] || r.list);   // Unpaid ရှိမှ အလုပ်လုပ်မယ်
-        if (gotFirst !== cacheFirst) return;   // ရလဒ်အသစ် ရပြီ — ရပ်
-      }
-    } catch (e) { /* Engine API offline — feed settle fallback ဆက်အလုပ်လုပ်မယ် */ }
-    if (i < 2) await new Promise(r2 => setTimeout(r2, 2000));
+      } catch (e) { /* Engine API offline — နောက်တစ်ကြိမ် ထပ်ယူမယ် */ }
+      const nowLatest = betLatestPeriod(gameKey);
+      if (want === null || (nowLatest !== null && nowLatest >= want)) return;   // ရလဒ်အသစ် ရပြီ — ရပ်
+      if (typeof document !== 'undefined' && document.hidden) return;   // tab နောက်ကွယ် — ရပ်
+      await new Promise(r2 => setTimeout(r2, 1000));
+    }
+  } finally {
+    delete betResultPolling[gameKey];
+    betPollAfter[gameKey] = Date.now() + 4000;   // stalling ကာကွယ် — ၄ စက္ကန့် စောင့်ပြီးမှ ပြန်စ
   }
 }
 // No-3 — Balance Animation — Number တွေ ပြေလည်စွာ ပြောင်းသွားတာ ပြမယ်
