@@ -5760,17 +5760,23 @@ const SU_SYSTEMS = {
   shwe_wingo30_mini_v13: { type: 'prediction', cat: 'mini', channelKey: 'SHWE30MINI1_3_HTML', display: 'Wingo30 Mini V1.3 Prediction' },
   shwe_wingo1_mini_v13: { type: 'prediction', cat: 'mini', channelKey: 'SHWE1MINI1_3_HTML', display: 'Wingo1 Mini V1.3 Prediction' },
   shwe_trx1_mini_v13: { type: 'prediction', cat: 'mini', channelKey: 'GLOBAL_TRX1MINI1_3_HTML', display: 'Trx1 Mini V 1.3 Prediction' },
+  wingo30_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'SHWE30MINI1_4_HTML', display: 'Wingo30 Mini V1.4 Prediction' },
+  wingo1_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'SHWE1MINI1_4_HTML', display: 'Wingo1 Mini V1.4 Prediction' },
+  trx1_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'GLOBAL_TRX1MINI1_4_HTML', display: 'Trx1 Mini V 1.4 Prediction' },
+  shwe_wingo30_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'SHWE30MINI1_4_HTML', display: 'Wingo30 Mini V1.4 Prediction' },
+  shwe_wingo1_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'SHWE1MINI1_4_HTML', display: 'Wingo1 Mini V1.4 Prediction' },
+  shwe_trx1_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'GLOBAL_TRX1MINI1_4_HTML', display: 'Trx1 Mini V 1.4 Prediction' },
   wingo30_code_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_PREMIUM_WINGO30', display: 'WinGo 30Sec Premium Code Prediction' },
   wingo1_code_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_PREMIUM_WINGO1', display: 'WinGo 1Min Premium Code Prediction' },
   trx1_hash_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_HASH_TRX1', display: 'Trx 1 Hash Value Prediction' }
 };
 // Prediction keys per category + game (Mini App / Signal Channel / Hash Value)
 const SU_PRED_CATS = {
-  'WinGo 30Sec': { mini: ['wingo30_mini_v11', 'wingo30_mini_v12', 'wingo30_mini_v13'], signal: ['wingo30_s1', 'wingo30_s2'], hash: ['wingo30_code_pred'] },
-  'WinGo 1Min': { mini: ['wingo1_mini_v11', 'wingo1_mini_v12', 'wingo1_mini_v13'], signal: ['wingo1_s1', 'wingo1_s2'], hash: ['wingo1_code_pred'] },
+  'WinGo 30Sec': { mini: ['wingo30_mini_v11', 'wingo30_mini_v12', 'wingo30_mini_v13', 'wingo30_mini_v14'], signal: ['wingo30_s1', 'wingo30_s2'], hash: ['wingo30_code_pred'] },
+  'WinGo 1Min': { mini: ['wingo1_mini_v11', 'wingo1_mini_v12', 'wingo1_mini_v13', 'wingo1_mini_v14'], signal: ['wingo1_s1', 'wingo1_s2'], hash: ['wingo1_code_pred'] },
   'WinGo 3Min': {},
   'WinGo 5Min': {},
-  'TRX 1Min': { mini: ['trx1_mini_v11', 'trx1_mini_v12', 'trx1_mini_v13'], signal: ['trx1_s1', 'trx1_s2'], hash: ['trx1_hash_pred'] }
+  'TRX 1Min': { mini: ['trx1_mini_v11', 'trx1_mini_v12', 'trx1_mini_v13', 'trx1_mini_v14'], signal: ['trx1_s1', 'trx1_s2'], hash: ['trx1_hash_pred'] }
 };
 // Flat per-game list — bot buildLoseSysListForGame order (signal → mini → hash)
 const SU_PREDICTIONS = {};
