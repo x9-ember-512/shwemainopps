@@ -4336,6 +4336,7 @@ function stopBetTicker() { if (betTimerIv) { clearInterval(betTimerIv); betTimer
 let betApiFetch = {};    // v1.15 — No-8 — CD 0 မှာ API result fetch state (gameKey → {period, busy})
 let betSwitching = null; // Game ပြောင်း Animation အတွင်း ထပ်နှိပ်မိတာ ကာကွယ်
 let betShownKey = null, betShownFirst = null, betShownLen = -1;   // လက်ရှိ ပြထားတဲ့ data — မပြောင်းရင် ထပ်မဆွဲဘူး
+let betShownIds = [];   // v1.28 — C — ဇယားထဲ ပြထားတဲ့ Period စာရင်း — row အသစ်တစ်ခုပဲ ထည့်ဖို့ နှိုင်းစစ်ရန်
 const BET_CD = { w30: 30, w1: 60, trx: 60 };   // တစ်ပွဲ အချိန် (စက္ကန့်)
 
 // =====================================================================
@@ -4503,15 +4504,17 @@ function betEnsureListeners() {
         const data = snap.val();
         const list = (data && data.list && Array.isArray(data.list) && data.list.length) ? data.list : null;
         if (list) {
-          const firstP = betPeriodOf(g.type, list[0]);
+          // v1.28 — A — platform /results ကနေ အရင်ရောက်ထားတဲ့ ရလဒ်အသစ်ကို feed list က မဖျက်ရအောင် ပေါင်းထားတဲ့ list ကို သုံးမယ်
+          const merged = betMergeFeed(g.key, g.type, list);
+          const firstP = betPeriodOf(g.type, merged[0]);
           // v1.16 — No-4 — Result အသစ် History တိုးတာနဲ့ ဒီအချိန်ကို anchor ထားမယ် —
           //   2Sec ကျန်နေရင်တောင် Result ရောက်ရင် ချက်ချင်း အပြည့်အစပ် (30/60) ကနေ ပြန်စမယ်
           if (betPrevFirst[g.key] !== firstP) {
             betPrevFirst[g.key] = firstP;
             betCdAnchor[g.key] = Date.now();
           }
-          betCache[g.key] = list;
-          betSettleGame(g.key, list);   // Round-8 No-5 — unpaid bet တွေကို ရလဒ်နဲ့ အလိုအလျောက် စစ်မယ်
+          betCache[g.key] = merged;
+          betSettleGame(g.key, merged);   // Round-8 No-5 — unpaid bet တွေကို ရလဒ်နဲ့ အလိုအလျောက် စစ်မယ်
           if (g.key === betGame) { betSetDot('connected'); betRenderTable({ anim: 'auto' }); if (histTab === 'chats') betRenderChats(); }
           // v1.16 — No-2 — Auto page Period = Run/Auto page game — ဒီ game ရဲ့ data ရောက်တိုင်း sync
           //   (Betting Page ရဲ့ betGame နဲ့ မတူနေတဲ့ အချိန်မျိုးမှာလည်း Run game Period အမြဲ အသစ်ဖြစ်နေမယ်)
@@ -4631,13 +4634,17 @@ function betTickTimer() {
   }
   // v1.15 — No-8 — CD 0 ရောက်ရင် platform API ကနေ ရလဒ် ချက်ချင်း ယူပြီး Unpaid bet တွေ settle —
   //   00:00 ပြနေလည်း Unpaid စောင့်မနေရအောင် (Firebase results feed နောက်ကျတာ မစောင့်တော့ဘူး)
-  if (cd === 0 && userData && betHistLoad().some(b => b.status === 'unpaid' && b.game === betGame)) {
+  // v1.28 — A+C — Unpaid မရှိလည်း CD 0 မှာ /results ယူမယ် — ရလဒ်ကို cache/table ထဲ ချက်ချင်းထည့်မယ် (mirror feed ကို မစောင့်ဘူး)
+  if (cd === 0 && userData) {
     const st = betApiFetch[betGame] || (betApiFetch[betGame] = { period: '' });
     const curPeriod = ($('lcPeriod').textContent || '').trim();
     if (!st.busy && st.period !== curPeriod) {
       st.busy = true; st.period = curPeriod;
       betFetchResultsNow(betGame).finally(() => { st.busy = false; });
     }
+  } else if (cd > 0) {
+    const st0 = betApiFetch[betGame];
+    if (st0 && st0.period) st0.period = '';   // ပွဲအသစ် စပြီ — နောက် CD 0 မှာ ပြန် fetch လုပ်မယ်
   }
   // Round-9 No-3 — Bet Lock Cover — WinGo 30s / WinGo 1Min = 6s အောက် · Trx 1Min = 12s အောက် ရောက်ရင်
   //   Lucky Card ရော Big/Small Button ကိုပါ ဖုံးပြီး ကျန်စက္ကန့်ဂဏန်းကြီး ပြမယ် (1image design) — 6s/12s အောက် Bet လုပ်လို့ မရဘူးဆိုတာ User သိရအောင်
@@ -4725,7 +4732,7 @@ function betRenderTable(opts) {
   head.innerHTML = '<tr>' + cols.map(c => '<th' + (c.tc ? ' class="tc"' : '') + '>' + esc(c.label) + '</th>').join('') + '</tr>';
   if (!list) {
     body.innerHTML = '';
-    betShownKey = null; betShownFirst = null; betShownLen = -1;
+    betShownKey = null; betShownFirst = null; betShownLen = -1; betShownIds = [];
     if (scroll) scroll.style.display = 'none';
     if (empty) {
       empty.style.display = '';
@@ -4742,29 +4749,58 @@ function betRenderTable(opts) {
   if (!opts.force && betShownKey === betGame && betShownFirst === firstP && betShownLen === list.length) return;
   let anim = opts.anim || 'none';
   if (anim === 'auto') anim = (betShownKey === betGame && betShownFirst !== null && betShownFirst !== firstP) ? 'first' : 'none';
-  betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length;
-  body.innerHTML = list.map((r, i) => {
-    const bs = betBsOf(type, r);
-    const bsHtml = bs
-      ? '<span class="bt-badge ' + bs.toLowerCase() + '">' + esc(bs === 'BIG' ? t('အကြီး', 'BIG') : t('အသေး', 'SMALL')) + '</span>'
-      : '<span class="bt-dash">-</span>';
-    const numVal = (r.number === null || r.number === undefined || r.number === '') ? '-' : String(r.number);
-    const cells = {
-      period: '<td class="bt-p">' + esc(betPeriodOf(type, r)) + '</td>',
-      premium: '<td><span class="bt-code">' + esc(r.premium || '-') + '</span></td>',
-      hash: '<td><span class="bt-code">' + esc(betHashOf(r)) + '</span></td>',
-      num: '<td class="bt-num tc">' + esc(numVal) + '</td>',
-      color: '<td>' + betColourHtml(betColourOf(r)) + '</td>',
-      bs: '<td class="tc">' + bsHtml + '</td>',
-      block: '<td class="bt-block">' + esc((r.blockHeight === null || r.blockHeight === undefined || r.blockHeight === '') ? '-' : String(r.blockHeight)) + '</td>'
-    };
-    let rowAttr = '';
-    if (anim === 'all') rowAttr = ' class="bt-row-in" style="animation-delay:' + Math.min(i * 40, 720) + 'ms"';
-    else if (anim === 'first' && i === 0) rowAttr = ' class="bt-row-in"';
-    return '<tr' + rowAttr + '>' + cols.map(c => cells[c.k]).join('') + '</tr>';
-  }).join('');
+  const ids = list.map(r => betPeriodOf(type, r));
+  // v1.28 — C — Result အသစ် ရောက်ရင် row အသစ်တွေကိုပဲ ထိပ်ကနေ ထည့်မယ် — table တစ်ခုလုံး ပြန်မဆွဲတော့ဘူး
+  if (!opts.force && anim !== 'all' && betShownKey === betGame && betShownIds.length && body.children.length === betShownIds.length) {
+    const oldIds = betShownIds;
+    let shift = -1;
+    for (let k = 1; k < ids.length && k <= 8; k++) { if (ids[k] === oldIds[0]) { shift = k; break; } }
+    if (shift > 0 && ids.length - shift <= oldIds.length) {
+      let ok = true;
+      const keep = ids.length - shift;
+      for (let q = 0; q < keep; q++) { if (ids[shift + q] !== oldIds[q]) { ok = false; break; } }
+      if (ok) {
+        let addHtml = '';
+        for (let i = 0; i < shift; i++) addHtml += betRowHtml(type, cols, list[i], (anim === 'none') ? 'none' : 'in', i);
+        if (addHtml) body.insertAdjacentHTML('afterbegin', addHtml);
+        const drop = oldIds.length - keep;
+        for (let d = 0; d < drop; d++) { if (body.lastElementChild) body.removeChild(body.lastElementChild); }
+        betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length; betShownIds = ids;
+        betUpdateLuckyPeriod();
+        betRenderBalls();
+        return;
+      }
+    }
+  }
+  betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length; betShownIds = ids;
+  let html = '';
+  for (let i = 0; i < list.length; i++) html += betRowHtml(type, cols, list[i], anim, i);
+  body.innerHTML = html;
   betUpdateLuckyPeriod();
   betRenderBalls();   // Round-7 No-2 — Lucky Card Balls (ပွဲပြီးတိုင်း update)
+}
+
+// v1.28 — C — Row တစ်ကြောင်း HTML (table တစ်ခုလုံးဆွဲတာ / row အသစ်ပဲ ထည့်တာ နှစ်ခုလုံး သုံးမယ်)
+function betRowHtml(type, cols, r, anim, i) {
+  const bs = betBsOf(type, r);
+  const bsHtml = bs
+    ? '<span class="bt-badge ' + bs.toLowerCase() + '">' + esc(bs === 'BIG' ? t('အကြီး', 'BIG') : t('အသေး', 'SMALL')) + '</span>'
+    : '<span class="bt-dash">-</span>';
+  const numVal = (r.number === null || r.number === undefined || r.number === '') ? '-' : String(r.number);
+  const cells = {
+    period: '<td class="bt-p">' + esc(betPeriodOf(type, r)) + '</td>',
+    premium: '<td><span class="bt-code">' + esc(r.premium || '-') + '</span></td>',
+    hash: '<td><span class="bt-code">' + esc(betHashOf(r)) + '</span></td>',
+    num: '<td class="bt-num tc">' + esc(numVal) + '</td>',
+    color: '<td>' + betColourHtml(betColourOf(r)) + '</td>',
+    bs: '<td class="tc">' + bsHtml + '</td>',
+    block: '<td class="bt-block">' + esc((r.blockHeight === null || r.blockHeight === undefined || r.blockHeight === '') ? '-' : String(r.blockHeight)) + '</td>'
+  };
+  let rowAttr = '';
+  if (anim === 'all') rowAttr = ' class="bt-row-in" style="animation-delay:' + Math.min(i * 40, 720) + 'ms"';
+  else if (anim === 'in') rowAttr = ' class="bt-row-in"' + (i ? ' style="animation-delay:' + Math.min(i * 60, 480) + 'ms"' : '');
+  else if (anim === 'first' && i === 0) rowAttr = ' class="bt-row-in"';
+  return '<tr' + rowAttr + '>' + cols.map(c => cells[c.k]).join('') + '</tr>';
 }
 
 // Round-6 No-3 — Lucky Card Period = Active Game ရဲ့ နောက်ဆုံး Result Period + 1
@@ -5425,22 +5461,72 @@ function betSettleGame(gameKey, list) {
   betRenderHistory();
 }
 
+// v1.28 — A — Platform /results ရလဒ်ကို betCache ထဲ ချက်ချင်း ပေါင်းထည့် (mirror feed ကို မစောင့်ဘူး)
+function betMergeResults(gameKey, incoming) {
+  const gdef = BET_GAMES.find(g => g.key === gameKey);
+  if (!gdef || !Array.isArray(incoming) || !incoming.length) return false;
+  const old = betCache[gameKey] || [];
+  const seen = {};
+  old.forEach(r => { seen[betPeriodOf(gdef.type, r)] = true; });
+  const fresh = [];
+  incoming.forEach(r => {
+    if (!r) return;
+    const p = betPeriodOf(gdef.type, r);
+    const n = parseInt(r.number, 10);
+    if (p === '-' || seen[p] || isNaN(n)) return;   // Period/Number မရသေး ဒါမှမဟုတ် ရပြီးသား — ကျော်
+    seen[p] = true;
+    fresh.push(r);
+  });
+  if (!fresh.length) return false;
+  betCache[gameKey] = fresh.concat(old);
+  const firstP = betPeriodOf(gdef.type, fresh[0]);
+  if (betPrevFirst[gameKey] !== firstP) {   // feed listener လိုပဲ — countdown anchor ချက်ချင်း update
+    betPrevFirst[gameKey] = firstP;
+    betCdAnchor[gameKey] = Date.now();
+  }
+  return true;
+}
+
+// v1.28 — A — Feed (mirror) list ကို cache နဲ့ ပေါင်း — platform ကနေ အရင်ရောက်ထားတဲ့ ရလဒ်အသစ်ကို feed က မဖျက်ရအောင်
+function betMergeFeed(gameKey, type, list) {
+  const prev = betCache[gameKey];
+  if (!prev || !prev.length || !list || !list.length) return list;
+  const feedFirst = betPeriodOf(type, list[0]);
+  const feedIds = {};
+  list.forEach(r => { feedIds[betPeriodOf(type, r)] = true; });
+  const newer = prev.filter(r => {
+    const p = betPeriodOf(type, r);
+    if (feedIds[p]) return false;
+    try { return BigInt(p) > BigInt(feedFirst); } catch (e) { return false; }
+  });
+  return newer.length ? newer.concat(list) : list;
+}
+
 // v1.15 — No-8 — Engine API ကနေ ရလဒ် ချက်ချင်း fetch ပြီး Unpaid bet တွေ settle —
 //   00:00 ပြနေလည်း ရလဒ် စောင့်မနေရအောင် (platform result list — GetNoaverageEmerdList) ·
-//   ရလဒ် မရသေးရင် 2.6 s စက္ကန့် 3 ခါ retry · Engine API မရနိုင်ရင် Firebase feed settle fallback
+// v1.28 — A+C — ရလဒ်ကို betCache/table ထဲ ချက်ချင်း ပေါင်းထည့် (mirror feed ကို မစောင့်ဘူး) —
+//   ရလဒ်အသစ် မရသေးရင် 2 s စောင့် ပြန်ယူ (ရလဒ်ရောက်တာနဲ့ ချက်ချင်းရပ်) · Engine API မရနိုင်ရင် Firebase feed fallback
 async function betFetchResultsNow(gameKey) {
   if (!userData) return;
+  const gdef = BET_GAMES.find(g => g.key === gameKey);
+  if (!gdef) return;
+  const cacheOld = betCache[gameKey];
+  const cacheFirst = (cacheOld && cacheOld.length) ? betPeriodOf(gdef.type, cacheOld[0]) : null;
   for (let i = 0; i < 3; i++) {
     try {
       const r = await fbRpc('/results', { gameKey, pageSize: 10, pageNo: 1 }, 15000);   // v1.20 — Firebase bridge
       if (r && r.ok && Array.isArray(r.list) && r.list.length) {
-        const unpaidBefore = betHistLoad().filter(b => b.status === 'unpaid' && b.game === gameKey).length;
-        if (unpaidBefore) betSettleGame(gameKey, r.list);
-        const unpaidAfter = betHistLoad().filter(b => b.status === 'unpaid' && b.game === gameKey).length;
-        if (unpaidAfter < unpaidBefore || !unpaidAfter) return;   // settle ပြီး — ရပ်
+        const gotFirst = betPeriodOf(gdef.type, r.list[0]);
+        const merged = betMergeResults(gameKey, r.list);
+        if (merged) {
+          if (gameKey === betGame) { betSetDot('connected'); betRenderTable({ anim: 'auto' }); if (histTab === 'chats') betRenderChats(); }
+          if (gameKey === abGameKey()) betUpdateLuckyPeriod();
+        }
+        betSettleGame(gameKey, betCache[gameKey] || r.list);   // Unpaid ရှိမှ အလုပ်လုပ်မယ်
+        if (gotFirst !== cacheFirst) return;   // ရလဒ်အသစ် ရပြီ — ရပ်
       }
     } catch (e) { /* Engine API offline — feed settle fallback ဆက်အလုပ်လုပ်မယ် */ }
-    await new Promise(r2 => setTimeout(r2, 2600));
+    if (i < 2) await new Promise(r2 => setTimeout(r2, 2000));
   }
 }
 // No-3 — Balance Animation — Number တွေ ပြေလည်စွာ ပြောင်းသွားတာ ပြမယ်
