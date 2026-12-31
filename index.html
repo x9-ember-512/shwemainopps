@@ -3900,6 +3900,10 @@ function abBuildConfig(e, kind) {
   //   sysDefFromKey /^[BS]+$/ က လက်ခံပြီးသား (AI/Follow keys က ပထမဆုံး စစ်တာမို့ မရောဘူး)
   const isBsCustom = (bs.t === 'bs_custom') || (!SU_SYSTEMS[sysKey] && /^[BS]+$/i.test(String(sysKey || '')));
   const sys = isBsCustom ? { type: 'pattern', cat: 'bs', display: 'B/S Customize Prediction' } : (SU_SYSTEMS[sysKey] || {});
+  if (!isBsCustom && isV14Blocked(sysKey)) {
+    showToast(t('Version 1.4 — Fixing ဖြစ်နေပါတယ်။ သတ်မှတ် Member ID ပဲ အသုံးပြုနိုင်ပါတယ်။', 'Version 1.4 is in Fixing mode. Only the allowed Member ID can use it.'), 'error', 3600);
+    return null;
+  }
   // v1.18 — No-3/No-4 — every Betting System is bettable: AI Pattern · Follow Bet · B/S Customize ·
   //   Prediction channel · Premium Code / Hash Value (the backend runs the old bot flow for all)
   const sysType = isBsCustom ? 'pattern' : ((sys.type === 'ai' || sys.type === 'follow') ? 'pattern' : (sys.cat === 'hash' ? 'code' : 'prediction'));
@@ -3942,6 +3946,7 @@ function abBuildConfig(e, kind) {
       const Lp = Number(p && p.L) || 0, Cp = Number(p && p.C) || 0;
       if (Lp < 1 || Lp > 20) continue;
       const k2 = suSysKeyByIdx(game, Cp);
+      if (isV14Blocked(k2)) continue;
       const t2 = suLoseSysTargetOf(game, k2, Cp);
       if (!t2) continue;
       abilities.lsysList.push(Object.assign({ L: Lp, C: Cp }, t2));   // v1.18 — No-4 — AI/Follow/Prediction targets all kept
@@ -5730,6 +5735,24 @@ const SU_GAMES = {
 // Same keys as shwemain.js QUICK_SETUP_SYSTEM_MAP — display names = new Betting
 // System names (No-7), cat = dropdown category (ai/bs/follow/mini/signal/hash/code).
 // NOTE: bbsbbs shows the user's label "BBSSSB Follow Bet Prediction" (engine key stays bbsbbs).
+// ===== V1.4 Fixing Mode gate =====
+// V14_MODE = 'fixing' → Version 1.4 only for V14_ALLOW_IDS. Other IDs / Try It's see "Fixing" and cannot choose it.
+// V14_MODE = 'active' → normal permission (no extra gate).
+const V14_MODE = 'fixing';
+const V14_ALLOW_IDS = ['6612134641'];
+function v14MemberId() {
+  try {
+    if (userData && userData.account && userData.account.memberId) return String(userData.account.memberId).trim();
+    const u = JSON.parse(localStorage.getItem('shweWebUserData') || '{}');
+    return String((u && u.account && u.account.memberId) || '').trim();
+  } catch (e) { return ''; }
+}
+function isV14FixingMode() {
+  if (V14_MODE !== 'fixing') return false;
+  const id = v14MemberId();
+  return !(id && V14_ALLOW_IDS.indexOf(id) !== -1);
+}
+function isV14Blocked(k) { return /_v14$/.test(String(k || '')) && isV14FixingMode(); }
 const SU_SYSTEMS = {
   pattern1: { type: 'ai', cat: 'ai', display: 'Pattern 1 Prediction' },
   pattern2: { type: 'ai', cat: 'ai', display: 'Pattern 2 Prediction' },
@@ -6247,11 +6270,11 @@ function backToFlowStart(saved) {
 }
 
 // ---- Manual form renderers ----
-function suOptCard(key, label, selected, onclickExpr, icon) {
-  return '<button class="opt-card' + (selected ? ' selected' : '') + '" onclick="' + onclickExpr + '" style="margin-bottom:8px;">' +
+function suOptCard(key, label, selected, onclickExpr, icon, fixing) {
+  return '<button class="opt-card' + (selected ? ' selected' : '') + '" onclick="' + onclickExpr + '" style="margin-bottom:8px;' + (fixing ? 'opacity:0.6;border-style:dashed;cursor:not-allowed;' : '') + '">' +
     (icon ? '<i class="fa-solid ' + icon + ' dd-ico" style="margin:0 4px 0 2px;"></i>' : '') +
     '<div style="min-width:0; flex:1;"><div class="opt-name fit1">' + esc(label) + '</div></div>' +
-    '<i class="fa-solid fa-circle-check opt-check"></i></button>';
+    (fixing ? '<span style="font-size:0.6875rem; font-weight:800; color:var(--text-muted); flex-shrink:0;">Fixing</span>' : '<i class="fa-solid fa-circle-check opt-check"></i>') + '</button>';
 }
 function renderSuGameList() {
   // Round-6 No-4 — WinGo 3Min / WinGo 5Min SetUp Page ကနေ ဖြုတ်ပြီး —
@@ -6338,17 +6361,25 @@ function renderSuSystem() {
 function selectSuSysCat(c) { suState.sysCat = c; renderSuSystem(); }
 function selectSuAi(k) { suState.aiKey = k; renderSuSystem(); }
 function selectSuFollow(k) { suState.followKey = k; renderSuSystem(); }
-function selectSuPred(k) { suState.predKey = k; renderSuPredList(); }
+function selectSuPred(k) {
+  if (isV14Blocked(k)) {
+    showToast(t('Version 1.4 — Fixing ဖြစ်နေပါတယ်။ သတ်မှတ် Member ID ပဲ အသုံးပြုနိုင်ပါတယ်။', 'Version 1.4 is in Fixing mode. Only the allowed Member ID can use it.'), 'warning', 3000);
+    return;
+  }
+  suState.predKey = k; renderSuPredList();
+}
 function renderSuPredList() {
   const pc = SU_PRED_CATS[suState.game] || {};
   const preds = pc[suState.sysCat] || [];
   const icoEl = $('suPredIco');
   if (icoEl) icoEl.className = 'fa-solid ' + (SU_CAT_ICONS[suState.sysCat] || 'fa-hashtag') + ' dd-ico';   // icon က category လိုက်ပြောင်း
   if (!preds.length) { suState.predKey = ''; $('suPredList').innerHTML = ''; return; }
-  if (preds.indexOf(suState.predKey) === -1) suState.predKey = preds[0];
-  $('suPredList').innerHTML = preds.map(k =>
-    suOptCard(k, SU_SYSTEMS[k].display, suState.predKey === k, "selectSuPred('" + k + "')", SU_CAT_ICONS[suState.sysCat] || 'fa-hashtag')
-  ).join('');
+  const usable = preds.filter(k => !isV14Blocked(k));
+  if (preds.indexOf(suState.predKey) === -1 || isV14Blocked(suState.predKey)) suState.predKey = usable.length ? usable[0] : '';
+  $('suPredList').innerHTML = preds.map(k => {
+    if (isV14Blocked(k)) return suOptCard(k, SU_SYSTEMS[k].display, false, "selectSuPred('" + k + "')", 'fa-wrench', true);
+    return suOptCard(k, SU_SYSTEMS[k].display, suState.predKey === k, "selectSuPred('" + k + "')", SU_CAT_ICONS[suState.sysCat] || 'fa-hashtag');
+  }).join('');
 }
 function suSysKey() {
   if (suState.sysCat === 'ai') return suState.aiKey;
@@ -6622,7 +6653,7 @@ function suCNamedOptions(game) {
   SU_AI_KEYS.forEach((k, i) => out.push({ v: String(i + 1), label: (i + 1) + ' · ' + (SU_SYSTEMS[k].display || k) }));
   SU_FOLLOW_KEYS.forEach((k, i) => { const n = SU_AI_KEYS.length + i + 1; out.push({ v: String(n), label: n + ' · ' + (SU_SYSTEMS[k].display || k) }); });
   const fixed = SU_AI_KEYS.length + SU_FOLLOW_KEYS.length;
-  (SU_PREDICTIONS[game] || []).forEach((k, i) => { const n = fixed + 1 + i; out.push({ v: String(n), label: n + ' · ' + ((SU_SYSTEMS[k] || {}).display || k) }); });
+  (SU_PREDICTIONS[game] || []).forEach((k, i) => { const n = fixed + 1 + i; if (isV14Blocked(k)) return; out.push({ v: String(n), label: n + ' · ' + ((SU_SYSTEMS[k] || {}).display || k) }); });
   return out;
 }
 // v1.18 — No-3/No-4 — Lose Sys target descriptor for any system number (AI/Follow → pattern · Hash/Code · Prediction)
