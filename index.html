@@ -3627,7 +3627,10 @@ function abChipItems(ab, level, st) {
     { name: 'Win Progression', on: !!ab.wp, stTxt: st.wp != null ? 'Win Progression - ' + st.wp : null },
     { name: 'Safe Mod', on: !!ab.sm, stTxt: st.sm != null ? 'Safe Mod - ' + st.sm : null },
     { name: 'Profit Mod L' + ((Number(level) || 0) + 1), on: !!ab.pm, lv: !!ab.pm, stTxt: st.pm != null ? 'Profit Mod - ' + st.pm : null },
-    { name: 'Lose Sys Skipped', on: !!(Array.isArray(ab.lskPairs) && ab.lskPairs.length), stTxt: st.lsk != null ? 'Lose Sys Skipped - ' + st.lsk : null }
+    { name: 'Lose Sys Skipped', on: !!(Array.isArray(ab.lskPairs) && ab.lskPairs.length), stTxt: st.lsk != null ? 'Lose Sys Skipped - ' + st.lsk : null },
+    { name: 'Win Sys Betting', on: (ab.wsys === true) || (Array.isArray(ab.wsys) && ab.wsys.length > 0) || (Array.isArray(ab.wsysList) && ab.wsysList.length > 0), stTxt: st.wsys != null ? 'Win Sys Betting System - ' + st.wsys : null },
+    { name: 'Win Sys Skipped', on: !!(Array.isArray(ab.wskPairs) && ab.wskPairs.length), stTxt: st.wsk != null ? 'Win Sys Skipped - ' + st.wsk : null },
+    { name: 'Results 0/5 Skipped', on: !!ab.r05, stTxt: st.r05 != null ? 'Results 0/5 Skipped - ' + st.r05 : null }
   ];
   // v1.24 — No-2 — Entry Layer — "Entry Layer 0/3" — Lose တိုးတိုး · Win reset (live counter လိုက်ပြ)
   const elCnt = liveState ? (Number(liveState.elCounter) || 0) : 0;
@@ -3906,7 +3909,7 @@ function abBuildConfig(e, kind) {
   }
   // v1.18 — No-3/No-4 — every Betting System is bettable: AI Pattern · Follow Bet · B/S Customize ·
   //   Prediction channel · Premium Code / Hash Value (the backend runs the old bot flow for all)
-  const sysType = isBsCustom ? 'pattern' : ((sys.type === 'ai' || sys.type === 'follow') ? 'pattern' : (sys.cat === 'hash' ? 'code' : 'prediction'));
+  const sysType = isBsCustom ? 'pattern' : (sys.type === 'pc5' ? 'pc5' : (sys.type === 'hv5' ? 'hv5' : ((sys.type === 'ai' || sys.type === 'follow') ? 'pattern' : (sys.cat === 'hash' ? 'code' : 'prediction'))));
   if (!sysKey || (sysType === 'prediction' && !sys.channelKey)) {
     showToast(t('ဒီ Betting System (' + (sys.display || sysKey || '?') + ') ကို ရွေးလို့မရပါ — SetUp မှာ Betting System ပြန်ရွေးပါ', 'This Betting System cannot run — pick the Betting System again in the SetUp'), 'error', 3600);
     return null;
@@ -3930,7 +3933,10 @@ function abBuildConfig(e, kind) {
     el: !!a.el, elTh: (Number(a.elTh) || 3),   // v1.24 — No-2 — Entry Layer (Cont — default 3)
     wStop: (Number(a.wStop) || 0) > 0, wStopAmt: (Number(a.wStop) || 0),
     lStop: (Number(a.lStop) || 0) > 0, lStopAmt: (Number(a.lStop) || 0),
-    lskPairs: (Array.isArray(a.lskPairs) && a.lskPairs.length) ? a.lskPairs : []
+    lskPairs: (Array.isArray(a.lskPairs) && a.lskPairs.length) ? a.lskPairs : [],
+    wskPairs: (Array.isArray(a.wskPairs) && a.wskPairs.length) ? a.wskPairs : [],
+    wsys: !!(Array.isArray(a.wsysPairs) && a.wsysPairs.length), wsysPairs: (Array.isArray(a.wsysPairs) && a.wsysPairs.length) ? a.wsysPairs : [],
+    r05: !!a.r05, r05Digit: (Number(a.r05Digit) === 0 ? 0 : 5), r05Skip: Math.min(20, Math.max(1, Number(a.r05Skip) || 1))
   };
   // v1.7 — Lose Sys Betting System targets — backend က system နံပါတ်/နာမည်/channel သိအောင် list နဲ့ ပို့
   //   Target = Prediction Channel systems ပဲ (AI Pattern / Follow Bet က backend မှာ မလောင်းနိုင်ဘူး)
@@ -3952,6 +3958,20 @@ function abBuildConfig(e, kind) {
       abilities.lsysList.push(Object.assign({ L: Lp, C: Cp }, t2));   // v1.18 — No-4 — AI/Follow/Prediction targets all kept
     }
     abilities.lsys = abilities.lsysList.length > 0;   // valid target မရှိရင် ability off — chip နဲ့ backend တူညီစေဖို့
+  }
+  // Win Sys Betting System targets — Lose Sys နဲ့ ပုံစံတူ (W = ဆက်တိုက် Win အရေအတွက်)
+  abilities.wsysList = [];
+  if (Array.isArray(a.wsysPairs) && a.wsysPairs.length) {
+    for (const p of a.wsysPairs.slice(0, 10)) {
+      const Wp = Number(p && p.W) || 0, Cp = Number(p && p.C) || 0;
+      if (Wp < 1 || Wp > 20) continue;
+      const k2 = suSysKeyByIdx(game, Cp);
+      if (isV14Blocked(k2)) continue;
+      const t2 = suLoseSysTargetOf(game, k2, Cp);
+      if (!t2) continue;
+      abilities.wsysList.push(Object.assign({ W: Wp, C: Cp }, t2));
+    }
+    abilities.wsys = abilities.wsysList.length > 0;
   }
   const startBalance = Math.round(kind === 'demo' ? (demoData().amount || DEMO_DEFAULT) : (menuBalanceValue() || 0));
   // v1.17 — No-2 — setupId/setupName ပါပို့ — backend runState/live ထဲ သိမ်းပြီး History/Choose မှာ
@@ -5759,6 +5779,7 @@ const SU_SYSTEMS = {
   pattern3: { type: 'ai', cat: 'ai', display: 'Pattern 3 Prediction' },
   pattern4: { type: 'ai', cat: 'ai', display: 'Pattern 4 Prediction' },
   pattern5: { type: 'ai', cat: 'ai', display: 'Pattern 5 Prediction' },
+  pc5: { type: 'pc5', cat: 'follow', display: 'PC5 Follow Bet Prediction' },
   bs: { type: 'follow', cat: 'follow', display: 'BS Follow Bet Prediction' },
   bb: { type: 'follow', cat: 'follow', display: 'BB Follow Bet Prediction' },
   bbs: { type: 'follow', cat: 'follow', display: 'BBS Follow Bet Prediction' },
@@ -5791,7 +5812,8 @@ const SU_SYSTEMS = {
   shwe_trx1_mini_v14: { type: 'prediction', cat: 'mini', channelKey: 'GLOBAL_TRX1MINI1_4_HTML', display: 'Trx1 Mini V 1.4 Prediction' },
   wingo30_code_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_PREMIUM_WINGO30', display: 'WinGo 30Sec Premium Code Prediction' },
   wingo1_code_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_PREMIUM_WINGO1', display: 'WinGo 1Min Premium Code Prediction' },
-  trx1_hash_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_HASH_TRX1', display: 'Trx 1 Hash Value Prediction' }
+  trx1_hash_pred: { type: 'prediction', cat: 'hash', channelKey: 'CODE_HASH_TRX1', display: 'Trx 1 Hash Value Prediction' },
+  hv5: { type: 'hv5', cat: 'hash', display: 'HV5 Sum Prediction' }
 };
 // Prediction keys per category + game (Mini App / Signal Channel / Hash Value)
 const SU_PRED_CATS = {
@@ -5838,6 +5860,9 @@ const SU_ABILITY_FORM = [
   { key: 'sm', label: 'Safe Mod', icon: 'fa-shield-halved' },
   { key: 'pm', label: 'Profit Mod', icon: 'fa-chart-column' },
   { key: 'lsk', label: 'Lose Sys Skipped', icon: 'fa-ban', pairs: 'lsk' },
+  { key: 'wsys', label: 'Win Sys Betting System', icon: 'fa-repeat', pairs: 'wsys' },
+  { key: 'wsk', label: 'Win Sys Skipped', icon: 'fa-ban', pairs: 'wsk' },
+  { key: 'r05', label: 'Results 0/5 Skipped', icon: 'fa-ban', r05: true },
   { key: 'el', label: 'Entry Layer', icon: 'fa-layer-group', hasN: true, nKey: 'elTh', nMin: 1, nMax: 20, suffix: 'Cont' }
 ];
 
@@ -5856,7 +5881,10 @@ function suDefaultState() {
       wStop: false, wStopAmt: 5000, lStop: false, lStopAmt: 5000,
       ws: false, wsTh: 3, ls: false, lsTh: 3,
       wss: false, lss: false, ops: false, wp: false, sm: false, pm: false,
-      lsk: false, lskPairs: [{ L: 2, S: 1 }]
+      lsk: false, lskPairs: [{ L: 2, S: 1 }],
+      wsys: false, wsysPairs: [{ W: 2, C: 12 }],
+      wsk: false, wskPairs: [{ W: 2, S: 1 }],
+      r05: false, r05Digit: 5, r05Skip: 1
     }
   };
 }
@@ -5944,7 +5972,7 @@ function suDDPick(id, v) {
   // Count modal (Lose Sys Betting System) ရဲ့ C Choose Option — ရွေးပြီးရင် row ထဲ Number ပဲ ပြနေမယ်
   if (id.indexOf('cntCDD') === 0) {
     const i = parseInt(id.slice(6), 10);
-    cntPairSet('lsys', i, 'C', v);
+    cntPairSet((cntDef && cntDef.pairs) || 'lsys', i, 'C', v);
     const w = $('cntCDDW' + i);
     if (w) w.innerHTML = suDDHtml(id, String(v), suCNamedOptions(suState.game), true, String(v));
   }
@@ -6065,7 +6093,7 @@ function suApplyQuickPayload(data) {
   // v1.24 — No-2 — Entry Layer — Cont (1-20 · default 3) + conflicts (Win Stop/Lose Stop/Win Progression ကလွဲပြီး)
   out.el = ab.el ? 1 : 0;
   out.elTh = Math.min(20, Math.max(1, Number(ab.elTh) || 3));
-  if (out.el) { out.op = 0; out.lfo = 0; out.lsys = 0; out.ws = 0; out.ls = 0; out.wss = 0; out.lss = 0; out.ops = 0; out.sm = 0; out.pm = 0; out.lsk = 0; out.lskPairs = []; }
+  if (out.el) { out.op = 0; out.lfo = 0; out.lsys = 0; out.ws = 0; out.ls = 0; out.wss = 0; out.lss = 0; out.ops = 0; out.sm = 0; out.pm = 0; out.lsk = 0; out.lskPairs = []; out.wsk = 0; out.wskPairs = []; out.wsys = 0; out.wsysPairs = []; out.r05 = 0; }
   let wp = ab.wp ? 1 : 0;
   if (wp && betAmount.t === 'multiple') { wp = 0; adjustments.push('Win Progression → disabled (Bet Multiple active)'); }
   if (wp && betAmount.t === 'riskMgmt') { wp = 0; adjustments.push('Win Progression → disabled (Risk Management active)'); }
@@ -6079,6 +6107,26 @@ function suApplyQuickPayload(data) {
   }
   out.lsk = (ab.lsk && lskReq.length > 0) ? 1 : 0;
   out.lskPairs = out.lsk ? lskReq : [];
+  // Win Sys Skipped — {W,S} pairs
+  let wskReq = [];
+  if (Array.isArray(ab.wskPairs)) {
+    wskReq = ab.wskPairs.slice(0, 10).map(p => ({ W: Number(p && p.W) || 0, S: Number(p && p.S) || 0 }))
+      .filter(p => p.W >= 1 && p.W <= 20 && p.S >= 1 && p.S <= 20);
+  }
+  out.wsk = (ab.wsk && wskReq.length > 0) ? 1 : 0;
+  out.wskPairs = out.wsk ? wskReq : [];
+  // Win Sys Betting System — {W,C} pairs
+  let wsysReq = [];
+  if (Array.isArray(ab.wsysPairs)) {
+    wsysReq = ab.wsysPairs.slice(0, 10).map(p => ({ W: Number(p && p.W) || 0, C: Number(p && p.C) || 0 }))
+      .filter(p => p.W >= 1 && p.W <= 20 && p.C >= 1 && p.C <= disIdx);
+  }
+  const wsysValid = wsysReq.filter(p => p.C !== disIdx);
+  out.wsys = (ab.wsys && wsysValid.length) ? wsysValid.map(p => ({ W: p.W, C: p.C })) : 0;
+  // Results 0/5 Skipped — 0 or 5 + Skip count
+  out.r05 = ab.r05 ? 1 : 0;
+  out.r05Digit = Number(ab.r05Digit) === 0 ? 0 : 5;
+  out.r05Skip = Math.min(20, Math.max(1, Number(ab.r05Skip) || 1));
   return { game: data.game, betAmount: betAmount, bettingSystem: { t: sys.type || 'ai', k: bsk }, ab: out, adjustments: adjustments };
 }
 
@@ -6145,6 +6193,8 @@ function suAbilityItems(ab) {
   ab = ab || {};
   const lsysPairs = Array.isArray(ab.lsys) ? ab.lsys : (Array.isArray(ab.lsysList) ? ab.lsysList : []);
   const lskPairs = (ab.lsk && ab.lskPairs && ab.lskPairs.length) ? ab.lskPairs : [];
+  const wskPairs = (ab.wsk && ab.wskPairs && ab.wskPairs.length) ? ab.wskPairs : [];
+  const wsysPairs = Array.isArray(ab.wsys) ? ab.wsys : (Array.isArray(ab.wsysList) ? ab.wsysList : []);
   const wStopA = stopAmtOf(ab, 'wStop'), lStopA = stopAmtOf(ab, 'lStop');
   const wStopOn = wStopA > 0 || ab.wStop === true || ab.winStop === true, lStopOn = lStopA > 0 || ab.lStop === true || ab.loseStop === true;
   return [
@@ -6162,6 +6212,9 @@ function suAbilityItems(ab) {
     { name: 'Safe Mod', value: ab.sm ? 'Enable' : 'Disabled', on: !!ab.sm },
     { name: 'Profit Mod', value: ab.pm ? 'Enable' : 'Disabled', on: !!ab.pm },
     { name: 'Lose Sys Skipped', value: lskPairs.length ? lskPairs.map(p => 'L' + p.L + ' S' + p.S).join(' ') : 'Disabled', on: lskPairs.length > 0 },
+    { name: 'Win Sys Betting System', value: wsysPairs.length ? wsysPairs.map(p => 'W' + p.W + ' C' + p.C).join(' ') : 'Disabled', on: wsysPairs.length > 0 },
+    { name: 'Win Sys Skipped', value: wskPairs.length ? wskPairs.map(p => 'W' + p.W + ' S' + p.S).join(' ') : 'Disabled', on: wskPairs.length > 0 },
+    { name: 'Results 0/5 Skipped', value: ab.r05 ? ('Enable - ' + (Number(ab.r05Digit) === 0 ? 0 : 5) + ' Skip ' + (Number(ab.r05Skip) || 1)) : 'Disabled', on: !!ab.r05 },
     { name: 'Entry Layer', value: ab.el ? ('Enable - ' + (Number(ab.elTh) || 3)) : 'Disabled', on: !!ab.el }
   ];
 }
@@ -6298,6 +6351,7 @@ function selectSuGame(g) {
   // Game ပြောင်းရင် C value က အသစ်ရဲ့ Disabled index ကျော်နေလျှင် 1 ပြန်ထား (bot filter စည်းမျဉ်းအတိုင်း)
   const disIdx = suLoseSysDisabledIdx(g);
   suState.ab.lsysPairs.forEach(p => { if (p.C > disIdx) p.C = 1; });
+  if (Array.isArray(suState.ab.wsysPairs)) suState.ab.wsysPairs.forEach(p => { if (p.C > disIdx) p.C = 1; });
   renderSuGameList(); renderSuSystem(); renderSuBetAmount(); renderSuAbilities();
 }
 // No-5(ခ) — Customize / Risk Management / Multiple — Game icon နဲ့ မတူတဲ့ (ba-ico လိမ္မော်ရောင်) icon စု
@@ -6350,7 +6404,9 @@ function renderSuSystem() {
   $('suAiList').innerHTML = SU_AI_KEYS.map(k =>
     suOptCard(k, SU_SYSTEMS[k].display, suState.aiKey === k, "selectSuAi('" + k + "')", SU_CAT_ICONS.ai)
   ).join('');
-  $('suFollowList').innerHTML = SU_FOLLOW_KEYS.map(k =>
+  if (suState.followKey === 'pc5' && suState.game === 'TRX 1Min') suState.followKey = 'bs';   // PC5 — WinGo only
+  const followKeys = suState.game === 'TRX 1Min' ? SU_FOLLOW_KEYS : SU_FOLLOW_KEYS.concat(['pc5']);
+  $('suFollowList').innerHTML = followKeys.map(k =>
     suOptCard(k, SU_SYSTEMS[k].display, suState.followKey === k, "selectSuFollow('" + k + "')", SU_CAT_ICONS.follow)
   ).join('');
   const bsInput = $('suBsInput');
@@ -6370,7 +6426,8 @@ function selectSuPred(k) {
 }
 function renderSuPredList() {
   const pc = SU_PRED_CATS[suState.game] || {};
-  const preds = pc[suState.sysCat] || [];
+  const preds = (pc[suState.sysCat] || []).slice();
+  if (suState.sysCat === 'hash' && suState.game === 'TRX 1Min' && preds.indexOf('hv5') === -1) preds.push('hv5');   // HV5 — Trx1Min hash only
   const icoEl = $('suPredIco');
   if (icoEl) icoEl.className = 'fa-solid ' + (SU_CAT_ICONS[suState.sysCat] || 'fa-hashtag') + ' dd-ico';   // icon က category လိုက်ပြောင်း
   if (!preds.length) { suState.predKey = ''; $('suPredList').innerHTML = ''; return; }
@@ -6400,7 +6457,7 @@ function renderSuAbilities() {
     const on = !locked && !!suState.ab[d.key];
     // No-4 — Count ကို Row ထဲ မပြတော့ဘူး — ••• က Switch ရဲ့ ရှေ့မှာ · ခွာခွာလေး နေရာချထား (margin)
     let mid = '';
-    if (on && (d.hasN || d.pairs)) mid = '<button class="cnt-more" onclick="cntOpen(\'su\', \'' + d.key + '\', event)" aria-label="Edit count">•••</button>';
+    if (on && (d.hasN || d.pairs || d.r05)) mid = '<button class="cnt-more" onclick="cntOpen(\'su\', \'' + d.key + '\', event)" aria-label="Edit count">•••</button>';
     return '<div class="switch-row"' + (locked ? ' style="opacity:0.5;"' : '') + '>' +
       '<div class="switch-info" style="flex:1; min-width:0;"><div class="sw-name"><i class="fa-solid ' + d.icon + ' ab-ico"></i><span class="fit1">' + d.label + '</span></div></div>' +
       '<div class="ab-mid">' + mid + '</div>' +
@@ -6409,7 +6466,7 @@ function renderSuAbilities() {
   fitSoon();
 }
 // v1.25 — No-4 — Entry Layer conflicts — Win Stop / Lose Stop / Win Progression ကလွဲပြီး ကျန် ability အားလုံးနဲ့ conflict
-const SU_EL_CONFLICTS = ['op', 'lfo', 'lsys', 'ws', 'ls', 'wss', 'lss', 'ops', 'sm', 'pm', 'lsk'];
+const SU_EL_CONFLICTS = ['op', 'lfo', 'lsys', 'ws', 'ls', 'wss', 'lss', 'ops', 'sm', 'pm', 'lsk', 'wsys', 'wsk', 'r05'];
 let suPermKey = null;
 // No-1 — Entry Layer နဲ့ တွဲဖွင့်ခွင့်မပြုတဲ့ ability တွေ ဖွင့်ထားရင် နာမည်စာရင်း
 function suConflictLabels() {
@@ -6470,14 +6527,14 @@ function suApplyAbility(key, val) {
   //   ကလွဲပြီး ကျန် ability အားလုံး အလိုအလျောက် ပိတ်မယ်
   if (key === 'el' && val) {
     SU_EL_CONFLICTS.forEach(k => { suState.ab[k] = false; });
-    suState.ab.lsysPairs = []; suState.ab.lskPairs = [];
+    suState.ab.lsysPairs = []; suState.ab.lskPairs = []; suState.ab.wsysPairs = []; suState.ab.wskPairs = [];
   }
   if (key === 'el' && val && !(Number(suState.ab.elTh) >= 1)) suState.ab.elTh = 3;   // v1.24 — No-2 — default Cont 3
   suState.ab[key] = val;
   if (!val && SU_SAFE_CHILDREN[key]) suState.ab[SU_SAFE_CHILDREN[key]] = false;
   // Pair ability ဖွင့်ပြီး Pair မရှိသေးရင် မူလ Pair တစ်ခု ထည့်ပေးမယ်
-  if (val && (key === 'lsys' || key === 'lsk') && !(suState.ab[key + 'Pairs'] || []).length) {
-    suState.ab[key + 'Pairs'] = [key === 'lsys' ? { L: 2, C: 12 } : { L: 2, S: 1 }];
+  if (val && (key === 'lsys' || key === 'lsk' || key === 'wsys' || key === 'wsk') && !(suState.ab[key + 'Pairs'] || []).length) {
+    suState.ab[key + 'Pairs'] = [suPairDefault(key)];
   }
   renderSuAbilities();
 }
@@ -6491,10 +6548,32 @@ function cntDefOf(scope, key) {
 }
 function cntGet(scope, key) { return scope === 'su' ? suState.ab[key] : ckSetup.abilities[key]; }
 function cntSetN(scope, key, v) { if (scope === 'su') suState.ab[key] = v; else ckSetup.abilities[key] = v; }
+function suPairDefault(key) {
+  if (key === 'lsys') return { L: 2, C: 12 };
+  if (key === 'wsys') return { W: 2, C: 12 };
+  if (key === 'wsk') return { W: 2, S: 1 };
+  return { L: 2, S: 1 };
+}
+function cntR05Html() {
+  const o = cntScope === 'su' ? suState.ab : ckSetup.abilities;
+  const dig = Number(o.r05Digit) === 0 ? 0 : 5;
+  const sk = Number(o.r05Skip) || 1;
+  return '<div class="su-cnt-row"><span class="pair-tag">Result</span>' +
+    [0, 5].map(d => '<button type="button" class="btn ' + (d === dig ? 'btn-primary' : 'btn-ghost') + '" style="flex:1;" onclick="cntR05Set(\'digit\',' + d + ')">' + d + '</button>').join('') +
+    '</div><div class="su-cnt-row" style="margin-top:10px;"><span class="pair-tag">Skip</span>' +
+    '<input type="number" class="num-input" value="' + sk + '" min="1" max="20" oninput="cntR05Set(\'skip\', this.value)"></div>' +
+    '<div class="su-cnt-note">' + esc(t('Results History မှာ ' + dig + ' ကျရင် ပွဲ ' + sk + ' ပွဲ Skip မယ်', 'Skip ' + sk + ' round(s) when Results History shows ' + dig)) + '</div>';
+}
+function cntR05Set(f, v) {
+  const o = cntScope === 'su' ? suState.ab : ckSetup.abilities;
+  if (!o) return;
+  if (f === 'digit') { o.r05Digit = Number(v) === 0 ? 0 : 5; const w = $('cntR05Wrap'); if (w) w.innerHTML = cntR05Html(); }
+  else o.r05Skip = Math.min(20, Math.max(1, parseInt(v, 10) || 1));
+}
 function cntOpen(scope, key, ev) {
   if (ev) ev.stopPropagation();
   const d = cntDefOf(scope, key);
-  if (!d || (!d.hasN && !d.pairs)) return;
+  if (!d || (!d.hasN && !d.pairs && !d.r05)) return;
   cntScope = scope; cntKey = key; cntDef = d;
   const label = scope === 'su' ? d.label : d.en;
   let body = '';
@@ -6503,6 +6582,8 @@ function cntOpen(scope, key, ev) {
     const tag = d.suffix === 'K' ? 'Ks' : (d.suffix || '');
     body = '<div class="su-cnt-row"><input type="number" class="num-input" value="' + (cntGet(scope, d.nKey) || mn) + '" min="' + mn + '" max="' + mx + '"' +
       ' oninput="cntNInput(' + mn + ',' + mx + ', this.value)">' + (tag ? '<span class="pair-tag">' + tag + '</span>' : '') + '</div>';
+  } else if (d.r05) {
+    body = '<div id="cntR05Wrap">' + cntR05Html() + '</div>';
   } else {
     body = '<div id="cntPairsWrap">' + cntPairsHtml(key) + '</div>' +
       '<button class="btn btn-ghost" style="padding:8px 12px; font-size:0.75rem; font-weight:800;" onclick="cntAddPair()"><i class="fa-solid fa-plus" style="margin-right:5px;"></i>Add Pair</button>';
@@ -6528,18 +6609,22 @@ function cntNInput(mn, mx, v) {
 }
 function cntPairsHtml(key) {
   const list = suState.ab[key + 'Pairs'] || [];
+  const isWin = (key === 'wsys' || key === 'wsk');
+  const isC = (key === 'lsys' || key === 'wsys');
+  const fL = isWin ? 'W' : 'L';
+  const tagL = isWin ? 'W' : 'L';
   if (!list.length) return '<div class="su-cnt-note">—</div>';
   return list.map((p, i) => {
     let right;
-    if (key === 'lsys') {
+    if (isC) {
       // Choose Option — suDDHtml styled dropdown (native select အစား) · Option ထဲမှာ Betting System Name ပါမယ် · ရွေးပြီးရင် Number ပဲ ပြနေမယ်
       right = '<div id="cntCDDW' + i + '">' + suDDHtml('cntCDD' + i, String(p.C), suCNamedOptions(suState.game), true, String(p.C)) + '</div>';
     } else {
       right = '<input type="number" class="num-input" value="' + p.S + '" min="1" max="20" oninput="cntPairSet(\'' + key + '\',' + i + ',\'S\', this.value)">';
     }
-    return '<div class="su-cnt-row"><span class="pair-tag">L</span>' +
-      '<input type="number" class="num-input" value="' + p.L + '" min="1" max="20" oninput="cntPairSet(\'' + key + '\',' + i + ',\'L\', this.value)">' +
-      '<span class="pair-tag">' + (key === 'lsys' ? 'C' : 'S') + '</span>' + right +
+    return '<div class="su-cnt-row"><span class="pair-tag">' + tagL + '</span>' +
+      '<input type="number" class="num-input" value="' + p[fL] + '" min="1" max="20" oninput="cntPairSet(\'' + key + '\',' + i + ',\'' + fL + '\', this.value)">' +
+      '<span class="pair-tag">' + (isC ? 'C' : 'S') + '</span>' + right +
       '<button class="su-cnt-del" onclick="cntDelPair(\'' + key + '\',' + i + ')" aria-label="Remove pair"><i class="fa-solid fa-trash"></i></button></div>';
   }).join('');
 }
@@ -6554,7 +6639,7 @@ function cntAddPair() {
   const key = cntDef.pairs;
   const list = suState.ab[key + 'Pairs'] || (suState.ab[key + 'Pairs'] = []);
   if (list.length >= 10) return showToast(I18N[currentLang].st_max_pairs, 'info');
-  list.push(key === 'lsys' ? { L: 2, C: 12 } : { L: 2, S: 1 });
+  list.push(suPairDefault(key));
   $('cntPairsWrap').innerHTML = cntPairsHtml(key);
 }
 function cntDelPair(key, i) {
@@ -6562,7 +6647,7 @@ function cntDelPair(key, i) {
   if (!list[i]) return;
   list.splice(i, 1);
   // အားလုံး ဖျက်လိုက်ရင် မူလ Pair တစ်ခု ပြန်ထားမယ် — data အလွတ် မဖြစ်စေရန်
-  if (!(suState.ab[key + 'Pairs'] || []).length) suState.ab[key + 'Pairs'] = [key === 'lsys' ? { L: 2, C: 12 } : { L: 2, S: 1 }];
+  if (!(suState.ab[key + 'Pairs'] || []).length) suState.ab[key + 'Pairs'] = [suPairDefault(key)];
   $('cntPairsWrap').innerHTML = cntPairsHtml(key);
 }
 function cntRefreshRow(scope) {
@@ -6578,7 +6663,12 @@ function cntConfirm() {
   }
   if (cntDef.pairs) {
     const key = cntDef.pairs;
-    if (!(suState.ab[key + 'Pairs'] || []).length) suState.ab[key + 'Pairs'] = [key === 'lsys' ? { L: 2, C: 12 } : { L: 2, S: 1 }];
+    if (!(suState.ab[key + 'Pairs'] || []).length) suState.ab[key + 'Pairs'] = [suPairDefault(key)];
+  }
+  if (cntDef.r05) {
+    const o = cntScope === 'su' ? suState.ab : ckSetup.abilities;
+    o.r05Digit = Number(o.r05Digit) === 0 ? 0 : 5;
+    o.r05Skip = Math.min(20, Math.max(1, parseInt(o.r05Skip, 10) || 1));
   }
   if (cntScope === 'su') suState.ab[cntKey] = true; else ckSetup.abilities[cntKey] = true;
   cntRefreshRow(cntScope);   // scope ပျက်မသွားခင် render — su row ပေါ်မှာ ••• အတိအကျ ပြန်ပြမယ်
@@ -6733,7 +6823,7 @@ function manualConfirm() {
   // v1.24 — No-2 — Entry Layer — Cont (1-20 · default 3) + conflicts (Win Stop/Lose Stop/Win Progression ကလွဲပြီး)
   out.el = a.el ? 1 : 0;
   out.elTh = Math.min(20, Math.max(1, parseInt(a.elTh, 10) || 3));
-  if (out.el) { out.op = 0; out.lfo = 0; out.lsys = 0; out.ws = 0; out.ls = 0; out.wss = 0; out.lss = 0; out.ops = 0; out.sm = 0; out.pm = 0; out.lsk = 0; out.lskPairs = []; }
+  if (out.el) { out.op = 0; out.lfo = 0; out.lsys = 0; out.ws = 0; out.ls = 0; out.wss = 0; out.lss = 0; out.ops = 0; out.sm = 0; out.pm = 0; out.lsk = 0; out.lskPairs = []; out.wsk = 0; out.wskPairs = []; out.wsys = 0; out.wsysPairs = []; out.r05 = 0; }
   let wp = a.wp ? 1 : 0;
   if (wp && betAmount.t === 'multiple') { wp = 0; adj.push('Win Progression → disabled (Bet Multiple active)'); }
   if (wp && betAmount.t === 'riskMgmt') { wp = 0; adj.push('Win Progression → disabled (Risk Management active)'); }
@@ -6743,6 +6833,18 @@ function manualConfirm() {
     .filter(p => p.L >= 1 && p.S >= 1) : [];
   out.lsk = lskPairs.length ? 1 : 0;
   out.lskPairs = lskPairs;
+  const wskPairs = a.wsk ? a.wskPairs.slice(0, 10)
+    .map(p => ({ W: Math.min(20, Math.max(1, parseInt(p.W, 10) || 0)), S: Math.min(20, Math.max(1, parseInt(p.S, 10) || 0)) }))
+    .filter(p => p.W >= 1 && p.S >= 1) : [];
+  out.wsk = wskPairs.length ? 1 : 0;
+  out.wskPairs = wskPairs;
+  const wsysPairs = a.wsys ? a.wsysPairs.slice(0, 10)
+    .map(p => ({ W: Math.min(20, Math.max(1, parseInt(p.W, 10) || 0)), C: Math.min(disIdx, Math.max(1, parseInt(p.C, 10) || 1)) }))
+    .filter(p => p.W >= 1 && p.C >= 1 && p.C !== disIdx) : [];
+  out.wsys = wsysPairs.length ? wsysPairs : 0;
+  out.r05 = a.r05 ? 1 : 0;
+  out.r05Digit = Number(a.r05Digit) === 0 ? 0 : 5;
+  out.r05Skip = Math.min(20, Math.max(1, parseInt(a.r05Skip, 10) || 1));
   suPending = {
     source: 'manual', code: null, name: name, game: suState.game, betAmount: betAmount,
     bettingSystem: bettingSystem,
@@ -6938,7 +7040,12 @@ function suEditSetup(id) {
     wss: !!a.wss, lss: !!a.lss, ops: !!a.ops, wp: !!a.wp, sm: !!a.sm, pm: !!a.pm,
     el: !!a.el, elTh: (Number(a.elTh) || 3),   // v1.24 — No-2 — Entry Layer (SetUp Edit မှာ မပျောက်အောင်)
     lsk: Array.isArray(a.lskPairs) && a.lskPairs.length > 0,
-    lskPairs: (Array.isArray(a.lskPairs) && a.lskPairs.length) ? a.lskPairs.map(p => ({ L: p.L, S: p.S })) : [{ L: 2, S: 1 }]
+    lskPairs: (Array.isArray(a.lskPairs) && a.lskPairs.length) ? a.lskPairs.map(p => ({ L: p.L, S: p.S })) : [{ L: 2, S: 1 }],
+    wsys: Array.isArray(a.wsys) && a.wsys.length > 0,
+    wsysPairs: (Array.isArray(a.wsys) && a.wsys.length) ? a.wsys.map(p => ({ W: p.W, C: p.C })) : [{ W: 2, C: 12 }],
+    wsk: Array.isArray(a.wskPairs) && a.wskPairs.length > 0,
+    wskPairs: (Array.isArray(a.wskPairs) && a.wskPairs.length) ? a.wskPairs.map(p => ({ W: p.W, S: p.S })) : [{ W: 2, S: 1 }],
+    r05: !!a.r05, r05Digit: Number(a.r05Digit) === 0 ? 0 : 5, r05Skip: Math.min(20, Math.max(1, Number(a.r05Skip) || 1))
   };
   const cats = suCatsForGame();
   if (cats.indexOf(st.sysCat) === -1) st.sysCat = cats[0];
