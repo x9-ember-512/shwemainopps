@@ -1695,7 +1695,7 @@
                header (title) = အနက်ရောင် · value (info) = ခဲရောင် · Win-Lose column မှာပဲ အရောင် (+အစိမ်း / −အနီ / Skip အဝါ / Unpaid ခဲ) -->
           <div class="bt-hist-scroll" id="abBhScroll" style="max-height:280px;">
             <table class="bt-hist-table">
-              <thead><tr><th data-i18n="ab_th_period">Period</th><th data-i18n="ab_th_mod">Mod</th><th data-i18n="ab_th_balance">Balance</th><th data-i18n="ab_th_game">Game</th><th id="abBhColCode">Premium Code</th><th style="text-align:center;" data-i18n="ab_th_results">Results</th><th style="text-align:center;" data-i18n="ab_th_winlose">Win - Lose</th></tr></thead>
+              <thead><tr><th data-i18n="ab_th_period">Period</th><th data-i18n="ab_th_mod">Mod</th><th data-i18n="ab_th_balance">Balance</th><th data-i18n="ab_th_game">Game</th><th id="abBhColCode">Premium Code</th><th style="text-align:center;" data-i18n="ab_th_num">Num</th><th style="text-align:center;" data-i18n="ab_th_results">Results</th><th style="text-align:center;" data-i18n="ab_th_winlose">Win - Lose</th></tr></thead>
               <tbody id="abBhBody"></tbody>
             </table>
           </div>
@@ -1939,11 +1939,11 @@
 <!-- v1.25 — No-4 — Entry Layer Conflict Permission — Cancel / Confirm -->
 <div id="suPermOverlay" class="su-cnt-overlay" onclick="if(event.target===this) suPermCancel()">
   <div class="su-cnt-card">
-    <div class="su-cnt-title"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;"></i><span id="suPermTitle">Permission</span></div>
+    <div class="su-cnt-title"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;"></i><span id="suPermTitle" data-i18n="su_perm_title">Permission</span></div>
     <div id="suPermBody" style="font-size:0.82rem; font-weight:600; line-height:1.55; color:var(--text-muted); margin:6px 0 4px;"></div>
     <div class="btn-row" style="margin-top:14px; gap:10px;">
       <button class="btn btn-ghost" style="flex:1;" onclick="suPermCancel()">Cancel</button>
-      <button class="btn btn-primary" style="flex:1;" onclick="suPermConfirm()">Confirm</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="suPermConfirm()" data-i18n="st_confirm">Confirm</button>
     </div>
   </div>
 </div>
@@ -2021,7 +2021,7 @@
 <div id="renameOverlay" class="confirm-overlay" onclick="if(event.target===this) closeRename()">
   <div class="confirm-card">
     <div class="confirm-icon" style="background:var(--ck-bg); color:var(--ck-text);"><i class="fa-solid fa-pen"></i></div>
-    <div class="confirm-msg" id="renameTitle">Rename</div>
+    <div class="confirm-msg" id="renameTitle" data-i18n="rename_title">Rename</div>
     <input type="text" id="renameInput" class="num-input" maxlength="40" style="margin-top:12px;" autocomplete="off">
     <div class="btn-row" style="margin-top:14px;">
       <button class="btn btn-ghost" style="flex:1;" onclick="closeRename()" data-i18n="cancel">Cancel</button>
@@ -2343,6 +2343,7 @@ const I18N = {
     st_succeed: 'Succeed', st_fail: 'Fail', st_unpaid: 'Unpaid',
     demo_edit_hint: 'Minimum 10,000.00 Ks · Maximum 9,000,000.00 Ks — you can edit again after 5 hours.', demo_invalid: 'Please enter a valid number.', demo_min: 'Minimum is 10,000.00 Ks.', demo_max: 'Maximum is 9,000,000.00 Ks.', demo_saved: 'Demo Balance updated',
     settings: 'Settings', logout: 'Log Out', language: 'Language',
+    su_perm_title: 'Permission', rename_title: 'Rename',
     setting_title: 'Setting', display_mod: 'Display Mode', mode_dark: 'Dark Mode', mode_light: 'Light Mode',
     cancel: 'Cancel', yes_logout: 'Log Out',
     logout_q: 'Do you really want to log out?', logout_q_run: 'A run is active. Logging out will STOP the run. Log out anyway?',
@@ -2420,7 +2421,7 @@ const I18N = {
     ab_slide_demo: 'Demo - Auto Betting', ab_slide_real: 'Real - Auto Betting', ab_slide_stop: 'Stop - Auto Betting',
     ab_stopping: 'Stopping after this round…',
     ab_tab_bh: 'Betting History', ab_tab_st: 'Statistics & History', ab_tab_lg: 'Logs',
-    ab_th_period: 'Period', ab_th_mod: 'Mod', ab_th_balance: 'Balance', ab_th_game: 'Game', ab_th_results: 'Results', ab_th_winlose: 'Win - Lose',
+    ab_th_period: 'Period', ab_th_mod: 'Mod', ab_th_balance: 'Balance', ab_th_game: 'Game', ab_th_num: 'Num', ab_th_results: 'Results', ab_th_winlose: 'Win - Lose',
     ab_th_premium: 'Premium Code', ab_th_hash: 'Hash Value',
     ab_st_info: 'Betting Info', ab_st_winarow: 'Win In A Row', ab_st_loseinrow: 'Lose In A Row', ab_pane_lg: 'Logs',
     ab_term_wait: '— waiting for run —',
@@ -2464,6 +2465,7 @@ const I18N = {
     st_succeed: 'အောင်မြင်', st_fail: 'ရှုံး', st_unpaid: 'စောင့်ဆိုင်း',
     demo_edit_hint: 'အနည်းဆုံး 10,000.00 Ks · အများဆုံး 9,000,000.00 Ks — ၅ နာရီ ကြာပြီးမှ ပြန် Edit နိုင်မယ်။', demo_invalid: 'ဂဏန်းမှန်မှန် ရိုက်ထည့်ပါ။', demo_min: 'အနည်းဆုံး 10,000.00 Ks ရိုက်ထည့်ပါ။', demo_max: 'အများဆုံး 9,000,000.00 Ks ထက် မပိုရဘူး။', demo_saved: 'Demo Balance ပြင်ပြီးပါပြီ',
     settings: 'ဆက်တင်များ', logout: 'အကောင့်မှ ထွက်ရန်', language: 'ဘာသာစကား',
+    su_perm_title: 'ခွင့်ပြုချက်', rename_title: 'အမည်ပြောင်းရန်',
     setting_title: 'ဆက်တင်များ', display_mod: 'မျက်နှာပြင် အရောင်ပုံစံ', mode_dark: 'အမှောင်ပုံစံ', mode_light: 'အလင်းပုံစံ',
     cancel: 'မလုပ်တော့ဘူး', yes_logout: 'အကောင့်မှ ထွက်ရန်',
     logout_q: 'Account မှ ထွက်မလား?', logout_q_run: 'Run လည်ပတ်နေပါသည်။ Logout လုပ်လျှင် Run ရပ်သွားပါမည်။ Logout လုပ်မလား?',
@@ -2541,7 +2543,7 @@ const I18N = {
     ab_slide_demo: 'Demo - အလိုအလျောက်လောင်း', ab_slide_real: 'Real - အလိုအလျောက်လောင်း', ab_slide_stop: 'Stop - အလိုအလျောက်လောင်း',
     ab_stopping: 'ဒီပွဲပြီးမှ ရပ်သွားမယ်…',
     ab_tab_bh: 'လောင်းကြေး မှတ်တမ်း', ab_tab_st: 'စာရင်းအင်း & မှတ်တမ်း', ab_tab_lg: 'မှတ်တမ်း (Logs)',
-    ab_th_period: 'ကာလနံပတ်', ab_th_mod: 'Wallet', ab_th_balance: 'လက်ကျန်', ab_th_game: 'ဂိမ်း', ab_th_results: 'ရလဒ်', ab_th_winlose: 'နိုင် - ရှုံး',
+    ab_th_period: 'ကာလနံပတ်', ab_th_mod: 'Wallet', ab_th_balance: 'လက်ကျန်', ab_th_game: 'ဂိမ်း', ab_th_num: 'နံပတ်', ab_th_results: 'ရလဒ်', ab_th_winlose: 'နိုင် - ရှုံး',
     ab_th_premium: 'ပရီမီယံကုဒ်', ab_th_hash: 'ဟတ်ရှ်တန်ဖိုး',
     ab_st_info: 'လောင်းကြေး အချက်အလက်', ab_st_winarow: 'ဆက်တိုက် နိုင်အရေအတွက်', ab_st_loseinrow: 'ဆက်တိုက် ရှုံးအရေအတွက်', ab_pane_lg: 'မှတ်တမ်း (Logs)',
     ab_term_wait: '— Run စောင့်နေသည် —',
@@ -2579,6 +2581,14 @@ function applyLang() {
   betRenderChats();
   // v1.22 — B-3.1 — Auto page dynamic text ဘာသာပြောင်းရင် ပြန်ဆွဲ
   try { abRenderPredLine(); abRenderBetHist(); abRenderStats(); abRenderTerm(); } catch (e) {}
+  // v1.33 — language switch — refresh texts built in JS (table head, select, chips, banner, overlays, lists)
+  try { betRenderTable({}); } catch (e) {}
+  try { abRenderSelect(); abRenderAbilities(); } catch (e) {}
+  try { const et = $('engineStatusText'); if (et && engineOnlineNow !== null) et.textContent = engineOnlineNow ? I18N[currentLang].engine_online : I18N[currentLang].engine_offline; } catch (e) {}
+  try { const ar = $('abReached'); if (ar && ar.style.display !== 'none') { abReachedShownKey = null; abReachedSync(); } } catch (e) {}
+  try { const co = $('abChooseOverlay'); if (co && co.classList.contains('show')) abRenderChoose(); } catch (e) {}
+  try { histRefreshIfOpen(); } catch (e) {}
+  try { const sl = $('screen-log'); if (sl && sl.classList.contains('active')) renderAblList(); } catch (e) {}
   // v1.22 — B-3.6 — Telegram Join Premium link = TG_JOIN_LINK (single source)
   try { const t1 = $('tgJoin1'), t2 = $('tgJoin2'); if (t1) t1.href = TG_JOIN_LINK; if (t2) t2.href = TG_JOIN_LINK; } catch (e) {}
   if (bsState.open) bsSync();
@@ -3088,6 +3098,7 @@ function forceLogout(msg, skipDb) {
 // =====================================================================
 // Engine status heartbeat (ShweBackend.js writes shwe_web_engine/status)
 // =====================================================================
+let engineOnlineNow = null;
 function startEngineStatus() {
   if (engineStatusRef) return;
   engineStatusRef = db.ref('shwe_web_engine/status');
@@ -3096,6 +3107,7 @@ function startEngineStatus() {
     const online = v && v.online === true && (Date.now() - (v.ts || 0) < 45000);
     const pill = $('enginePill');
     pill.classList.toggle('online', online);
+    engineOnlineNow = online;
     $('engineStatusText').textContent = online ? I18N[currentLang].engine_online : I18N[currentLang].engine_offline;
   });
 }
@@ -3346,7 +3358,7 @@ function ablHistoryHtml(bets) {
       '<td>' + esc(modLbl(e.wallet)) + '</td>' +
       '<td>' + esc(abKs(e.balance)) + '</td>' +
       '<td>' + esc(e.game || '') + '</td>' +
-      '<td><span class="bt-ell" title="' + esc(code || '—') + '">' + esc(code || '—') + '</span></td>' +
+      (isTrx ? '<td><span class="bt-ell" title="' + esc(code || '—') + '">' + esc(code || '—') + '</span></td>' : '') +
       '<td style="text-align:center;">' + esc(resLbl(e)) + '</td>' +
       '<td style="text-align:center;">' + betType + '</td>' +
       '<td style="text-align:center;color:' + amtCol + ';font-weight:800;">' + esc(amtTxt) + '</td>' +
@@ -3354,9 +3366,9 @@ function ablHistoryHtml(bets) {
   }).join('');
   return '<div class="bt-hist-scroll"><table class="bt-hist-table"><thead><tr>' +
     '<th>' + t('ပီရီယိဒ်', 'Period') + '</th><th>' + t('မုဒ်', 'Mod') + '</th><th>' + t('ငွေ', 'Balance') + '</th>' +
-    '<th>' + t('ဂိမ်း', 'Game') + '</th><th>' + (isTrx ? 'Hash Value' : 'Premium Code') + '</th>' +
-    '<th style="text-align:center;">' + t('ရလဒ်', 'Results') + '</th><th style="text-align:center;">Bet Type</th>' +
-    '<th style="text-align:center;">Win - Lose</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    '<th>' + t('ဂိမ်း', 'Game') + '</th>' + (isTrx ? '<th>' + t('ဟတ်ရှ်တန်ဖိုး', 'Hash Value') + '</th>' : '') +
+    '<th style="text-align:center;">' + t('ရလဒ်', 'Results') + '</th><th style="text-align:center;">' + t('လောင်းမည့်အမျိုးအစား', 'Bet Type') + '</th>' +
+    '<th style="text-align:center;">' + t('နိုင် - ရှုံး', 'Win - Lose') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 // v1.25 — No-3 — SetUp Information tab — အဲ run မှာ သုံးခဲ့တဲ့ SetUp အပြည့်အစုံ (backend က run log ထဲ written setup entry)
 function ablSetupInfoHtml(entries) {
@@ -3821,7 +3833,7 @@ function abRenderChoose() {
   const entries = Object.entries(setupsCache || {})
     .filter(([, e]) => (e.game || '') === game)
     .sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0));
-  if (subEl) subEl.textContent = abGameShort() + ' — Saved Setups';
+  if (subEl) subEl.textContent = abGameShort() + t(' — သိမ်းထားတဲ့ SetUp များ', ' — Saved Setups');
   if (!entries.length) { listEl.innerHTML = ''; if (emptyEl) emptyEl.style.display = ''; return; }
   if (emptyEl) emptyEl.style.display = 'none';
   listEl.innerHTML = entries.map(([id, e]) =>
@@ -4127,7 +4139,8 @@ function abRenderBetHist() {
   const isTrx = String(gameName).indexOf('TRX') !== -1 || abGameKey() === 'trx';   // v1.16 — No-2 — Run game အတိအကျ
   const codeTh = $('abBhColCode');
   // v1.22 — B-3.1 — column title i18n — WinGo → Premium Code · Trx → Hash Value
-  if (codeTh) { const D = I18N[currentLang] || I18N.mm; codeTh.textContent = isTrx ? D.ab_th_hash : D.ab_th_premium; }
+  // v1.33 — WinGo Premium Code column removed (1 digit only). TRX keeps Hash Value.
+  if (codeTh) { const D = I18N[currentLang] || I18N.mm; codeTh.textContent = D.ab_th_hash; codeTh.style.display = isTrx ? '' : 'none'; }
   const entries = sortLogEntries(logsCache[currentRunId] || {}).filter(e => e.kind === 'bet').reverse();
   if (emptyEl) emptyEl.style.display = entries.length ? 'none' : '';
   const modLbl = w => w === 'real' ? 'Real' : (w === 'demo' ? 'Demo' : '—');
@@ -4147,13 +4160,15 @@ function abRenderBetHist() {
     else if (oc === 'Unpaid') { amtTxt = (Number(e.bet) || 0) > 0 ? ('Unpaid · ' + abKs(e.bet)) : 'Unpaid'; amtCol = '#6b7280'; }
     else { amtTxt = oc || '—'; amtCol = '#d97706'; }                                // Void = အဝါ
     const code = isTrx ? (e.hash || '') : (e.premium || '');
+    const numTxt = (e.draw === null || e.draw === undefined || e.draw === '' || isNaN(Number(e.draw))) ? '—' : String(Number(e.draw));   // v1.32 — No.3 — Num column
     // v1.18 — No-6 — no API trail in Betting History rows (betting data only)
     return '<tr>' +
       '<td><span class="bt-ell" title="' + esc(String(e.period || '—')) + '">' + esc(String(e.period || '—')) + '</span></td>' +
       '<td>' + esc(modLbl(e.wallet)) + '</td>' +
       '<td>' + esc(abKs(e.balance)) + '</td>' +
       '<td>' + esc(gameLbl(e)) + '</td>' +
-      '<td><span class="bt-ell" title="' + esc(code || '—') + '">' + esc(code || '—') + '</span></td>' +
+      (isTrx ? '<td><span class="bt-ell" title="' + esc(code || '—') + '">' + esc(code || '—') + '</span></td>' : '') +
+      '<td style="text-align:center;font-weight:800;">' + esc(numTxt) + '</td>' +
       '<td style="text-align:center;">' + esc(resLbl(e)) + '</td>' +
       '<td style="text-align:center;color:' + amtCol + ';font-weight:800;">' + esc(amtTxt) + '</td>' +
       '</tr>';
@@ -4721,7 +4736,6 @@ function betHeadCols(type) {
   ];
   return [
     { k: 'period',  label: t('ကာလနံပတ်', 'Period') },
-    { k: 'premium', label: t('ပရီမီယံကုဒ်', 'Premium Code') },
     { k: 'num',     label: t('နံပတ်', 'Num'), tc: true },
     { k: 'color',   label: t('အရောင်', 'Color'), tc: true },
     { k: 'bs',      label: t('အကြီး/အသေး', 'B/S'), tc: true }
@@ -5054,7 +5068,8 @@ function openSettings() { renderMenu(); $('sheetOverlay').classList.add('show');
 function closeSettings() { $('sheetOverlay').classList.remove('show'); $('settingsSheet').classList.remove('show'); }
 
 function menuBalanceValue() {
-  if (liveState && liveState.runId && liveState.state === 'running') return liveState.balance;
+  // v1.33 — Real Balance follows the Real run only (a Demo run's balance is NOT real money)
+  if (liveState && liveState.runId && liveState.state === 'running' && liveState.wallet === 'real') return liveState.balance;
   const acct = userData && userData.account;
   return acct ? acct.balance : 0;
 }
@@ -5105,10 +5120,14 @@ function demoCooldownLeft() {
 function fmtDemo(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function renderDemoBalance() {
   const d = demoData();
+  // v1.33 — During a Demo run the Demo Balance follows the run's own balance (Real Balance stays untouched)
+  const ls = liveState || {};
+  const demoRun = !!(ls.runId && ls.wallet === 'demo' && (ls.state === 'running' || ls.state === 'starting') && typeof ls.balance === 'number');
+  const amount = demoRun ? ls.balance : d.amount;
   const menuEl = $('menuDemoBalanceNum');
   const betEl = $('betDemoBalanceNum');
-  if (menuEl) { menuEl._balFmt = fmtDemo; animateBalanceNum(menuEl, d.amount); }   // Round-9 No-2b — Demo Balance လည်း smooth roll နဲ့ (Bet လုပ်ရင် ရှော့သွားတာ ပြေလည်မယ်)
-  if (betEl) { betEl._balFmt = fmtDemo; animateBalanceNum(betEl, d.amount); }
+  if (menuEl) { menuEl._balFmt = fmtDemo; animateBalanceNum(menuEl, amount); }
+  if (betEl) { betEl._balFmt = fmtDemo; animateBalanceNum(betEl, amount); }
   demoRenderEditState();
 }
 // Edit icon ↔ "5H" — cooldown အတွင်းမှာ နာရီပဲပြမယ် · ပြည့်ရင် Edit icon ပြန်ပေါ်မယ်
@@ -5516,26 +5535,53 @@ function betSettleGame(gameKey, list) {
   betRenderHistory();
 }
 
+// v1.32 — No-2 — Row နှစ်ခု ပေါင်းစပ် — a ကို အခြေခံ၊ b က ပိုပြည့်စုံရင် (Premium Code ၅ လုံး / Hash /
+//   BlockHeight / Colour / Number) ကို b ကနေ ယူမယ် — platform row ကို mirror feed row က မဖျက်ရအောင်
+function betMergeRow(a, b) {
+  if (!a) return b; if (!b) return a;
+  const out = Object.assign({}, b, a);
+  const prem = s => String(s == null ? '' : s).replace(/[^0-9]/g, '');
+  if (prem(b.premium).length > prem(a.premium).length) out.premium = b.premium;
+  const ha = String(a.hashValue || ''), hb = String(b.hashValue || '');
+  if (hb.length > ha.length) { out.hashValue = b.hashValue; if (b.blockHashtag) out.blockHashtag = b.blockHashtag; }
+  if ((a.blockHeight == null || a.blockHeight === '') && b.blockHeight != null && b.blockHeight !== '') out.blockHeight = b.blockHeight;
+  if (!a.colour && !a.color && (b.colour || b.color)) { out.colour = b.colour; out.color = b.color; }
+  if ((a.number == null || a.number === '') && b.number != null) out.number = b.number;
+  if ((a.colour || a.color) && b.colour && !a.colour) out.colour = b.colour;
+  return out;
+}
+
 // v1.28 — A — Platform /results ရလဒ်ကို betCache ထဲ ချက်ချင်း ပေါင်းထည့် (mirror feed ကို မစောင့်ဘူး)
+// v1.32 — No-2 — Period ရပြီးသား ဖြစ်နေလည်း platform row ရဲ့ Premium Code (၅ လုံး) / Hash / BlockHeight /
+//   Colour ကို cache ထဲက row နဲ့ ပေါင်းထည့် — feed က ၁ လုံး premium နဲ့ လွှမ်းမနေရအောင်
 function betMergeResults(gameKey, incoming) {
   const gdef = BET_GAMES.find(g => g.key === gameKey);
   if (!gdef || !Array.isArray(incoming) || !incoming.length) return false;
   const old = betCache[gameKey] || [];
-  const seen = {};
-  old.forEach(r => { seen[betPeriodOf(gdef.type, r)] = true; });
+  const idx = {};
+  old.forEach((r, i) => { idx[betPeriodOf(gdef.type, r)] = i; });
+  const next = old.slice();
   const fresh = [];
+  let changed = false;
   incoming.forEach(r => {
     if (!r) return;
     const p = betPeriodOf(gdef.type, r);
     const n = parseInt(r.number, 10);
-    if (p === '-' || seen[p] || isNaN(n)) return;   // Period/Number မရသေး ဒါမှမဟုတ် ရပြီးသား — ကျော်
-    seen[p] = true;
+    if (p === '-' || isNaN(n)) return;   // Period/Number မရသေး — ကျော်
+    if (idx[p] !== undefined) {
+      const cur = next[idx[p]];
+      const merged = betMergeRow(cur, r);
+      const sigOf = x => [x.premium == null ? '' : x.premium, x.hashValue || '', x.blockHeight == null ? '' : x.blockHeight, x.colour || x.color || ''].join('~');
+      if (sigOf(merged) !== sigOf(cur)) { next[idx[p]] = merged; changed = true; }
+      return;
+    }
+    idx[p] = -1;
     fresh.push(r);
   });
-  if (!fresh.length) return false;
-  betCache[gameKey] = fresh.concat(old);
-  const firstP = betPeriodOf(gdef.type, fresh[0]);
-  if (betPrevFirst[gameKey] !== firstP) {   // feed listener လိုပဲ — countdown anchor ချက်ချင်း update
+  if (!fresh.length && !changed) return false;
+  betCache[gameKey] = fresh.concat(next);
+  const firstP = betPeriodOf(gdef.type, fresh.length ? fresh[0] : (next[0] || old[0] || null));
+  if (fresh.length && betPrevFirst[gameKey] !== firstP) {   // feed listener လိုပဲ — countdown anchor ချက်ချင်း update
     betPrevFirst[gameKey] = firstP;
     betCdAnchor[gameKey] = Date.now();
   }
@@ -5554,7 +5600,16 @@ function betMergeFeed(gameKey, type, list) {
     if (feedIds[p]) return false;
     try { return BigInt(p) > BigInt(feedFirst); } catch (e) { return false; }
   });
-  return newer.length ? newer.concat(list) : list;
+  // v1.32 — No.2 — Feed row က premium ၁ လုံးပဲ ပေးထားရင် cache ထဲက platform row ရဲ့ ၅ လုံး Premium Code /
+  //   Hash / BlockHeight / Colour ကို ဆက်ထိန်းမယ် — feed data ကို ပထမဦးစားပေး (number/colour အသစ်)
+  const prevBy = {};
+  prev.forEach(r => { prevBy[betPeriodOf(type, r)] = r; });
+  const mergedList = list.map(r => {
+    const p = betPeriodOf(type, r);
+    const pr = prevBy[p];
+    return pr ? betMergeRow(r, pr) : r;
+  });
+  return newer.length ? newer.concat(mergedList) : mergedList;
 }
 
 // v1.15 — No-8 — Engine API ကနေ ရလဒ် ချက်ချင်း fetch ပြီး Unpaid bet တွေ settle —
@@ -5821,8 +5876,9 @@ const SU_SYSTEMS = {
 };
 // Prediction keys per category + game (Mini App / Signal Channel / Hash Value)
 const SU_PRED_CATS = {
-  'WinGo 30Sec': { mini: ['wingo30_mini_v11', 'wingo30_mini_v12', 'wingo30_mini_v13', 'wingo30_mini_v14'], signal: ['wingo30_s1', 'wingo30_s2'], hash: ['wingo30_code_pred'] },
-  'WinGo 1Min': { mini: ['wingo1_mini_v11', 'wingo1_mini_v12', 'wingo1_mini_v13', 'wingo1_mini_v14'], signal: ['wingo1_s1', 'wingo1_s2'], hash: ['wingo1_code_pred'] },
+  // v1.33 — WinGo Premium Code Prediction removed (premium is 1 digit only now)
+  'WinGo 30Sec': { mini: ['wingo30_mini_v11', 'wingo30_mini_v12', 'wingo30_mini_v13', 'wingo30_mini_v14'], signal: ['wingo30_s1', 'wingo30_s2'] },
+  'WinGo 1Min': { mini: ['wingo1_mini_v11', 'wingo1_mini_v12', 'wingo1_mini_v13', 'wingo1_mini_v14'], signal: ['wingo1_s1', 'wingo1_s2'] },
   'WinGo 3Min': {},
   'WinGo 5Min': {},
   'TRX 1Min': { mini: ['trx1_mini_v11', 'trx1_mini_v12', 'trx1_mini_v13', 'trx1_mini_v14'], signal: ['trx1_s1', 'trx1_s2'], hash: ['trx1_hash_pred'] }
@@ -5849,25 +5905,24 @@ const SU_SAFE_CHILDREN = { lfo: 'ops', ws: 'wss', ls: 'lss' };
 
 // Manual form — ability rows (order mirrors bot buildQuickSetupAbilityList)
 // No-7 — Ability နာမည် အသစ်တွေ (Form / Info Panel / History အားလုံးမှာ တစ်သမတ်တည်း)
+// v1.32 — No-1 — Ability တွေကို အုပ်စု မခွဲတော့ဘူး — user order အတိုင်း တစ်ဆက်တည်း
 const SU_ABILITY_FORM = [
-  { key: 'el', label: 'Entry Layer', icon: 'fa-layer-group', hasN: true, nKey: 'elTh', nMin: 1, nMax: 20, suffix: 'Cont', grp: 1 },
-  { key: 'op', label: 'Opposite Bet', icon: 'fa-wifi', grp: 1 },
-  { key: 'lfo', label: 'Follow Sys Opposite Bet', icon: 'fa-repeat', hasN: true, nKey: 'lfoTh', nMin: 1, nMax: 10, suffix: 'losses', grp: 1 },
-  { key: 'lsys', label: 'Lose Sys Betting System', icon: 'fa-repeat', pairs: 'lsys', grp: 2 },
-  { key: 'wsys', label: 'Win Sys Betting System', icon: 'fa-repeat', pairs: 'wsys', grp: 2 },
-  { key: 'lsk', label: 'Lose Sys Skipped', icon: 'fa-ban', pairs: 'lsk', grp: 3 },
-  { key: 'wsk', label: 'Win Sys Skipped', icon: 'fa-ban', pairs: 'wsk', grp: 3 },
-  { key: 'r05', label: 'Results 0/5 Skipped', icon: 'fa-ban', r05: true, grp: 3 },
-  { key: 'ls', label: 'Lose Streak Follow', icon: 'fa-arrow-trend-down', hasN: true, nKey: 'lsTh', nMin: 1, nMax: 5, suffix: 'Th', grp: 4 },
-  { key: 'ws', label: 'Win Streak Follow', icon: 'fa-arrow-trend-up', hasN: true, nKey: 'wsTh', nMin: 1, nMax: 5, suffix: 'Th', grp: 4 },
-  { key: 'wss', label: 'Win Streak Follow Safe', icon: 'fa-shield-halved', grp: 5 },
-  { key: 'lss', label: 'Lose Streak Follow Safe', icon: 'fa-shield-halved', grp: 5 },
-  { key: 'ops', label: 'Follow Sys Opposite Safe', icon: 'fa-shield-halved', grp: 5 },
-  { key: 'wStop', label: 'Win Stop', icon: 'fa-flag-checkered', hasN: true, nKey: 'wStopAmt', nMin: 100, suffix: 'K', grp: 6 },
-  { key: 'lStop', label: 'Lose Stop', icon: 'fa-hand', hasN: true, nKey: 'lStopAmt', nMin: 100, suffix: 'K', grp: 6 },
-  { key: 'wp', label: 'Win Progression', icon: 'fa-arrow-up-right-dots', grp: 7 },
-  { key: 'sm', label: 'Safe Mod', icon: 'fa-shield-halved', grp: 7 },
-  { key: 'pm', label: 'Profit Mod', icon: 'fa-chart-column', grp: 7 }
+  { key: 'el', label: 'Entry Layer', icon: 'fa-layer-group', hasN: true, nKey: 'elTh', nMin: 1, nMax: 20, suffix: 'Cont' },
+  { key: 'op', label: 'Opposite Bet', icon: 'fa-wifi' },
+  { key: 'lfo', label: 'Follow Sys Opposite Bet', icon: 'fa-repeat', hasN: true, nKey: 'lfoTh', nMin: 1, nMax: 10, suffix: 'losses' },
+  { key: 'lsys', label: 'Lose Sys Betting System', icon: 'fa-repeat', pairs: 'lsys' },
+  { key: 'wsys', label: 'Win Sys Betting System', icon: 'fa-repeat', pairs: 'wsys' },
+  { key: 'lsk', label: 'Lose Sys Skipped', icon: 'fa-ban', pairs: 'lsk' },
+  { key: 'wsk', label: 'Win Sys Skipped', icon: 'fa-ban', pairs: 'wsk' },
+  { key: 'r05', label: 'Results 0/5 Skipped', icon: 'fa-ban', r05: true },
+  { key: 'ls', label: 'Lose Streak Follow', icon: 'fa-arrow-trend-down', hasN: true, nKey: 'lsTh', nMin: 1, nMax: 5, suffix: 'Th' },
+  { key: 'ws', label: 'Win Streak Follow', icon: 'fa-arrow-trend-up', hasN: true, nKey: 'wsTh', nMin: 1, nMax: 5, suffix: 'Th' },
+  { key: 'wss', label: 'Win Streak Follow Safe', icon: 'fa-shield-halved' },
+  { key: 'lss', label: 'Lose Streak Follow Safe', icon: 'fa-shield-halved' },
+  { key: 'ops', label: 'Follow Sys Opposite Safe', icon: 'fa-shield-halved' },
+  { key: 'wp', label: 'Win Progression', icon: 'fa-arrow-up-right-dots' },
+  { key: 'sm', label: 'Safe Mod', icon: 'fa-shield-halved' },
+  { key: 'pm', label: 'Profit Mod', icon: 'fa-chart-column' }
 ];
 
 let suMode = localStorage.getItem('shweSetupMode') || '';
@@ -6409,8 +6464,8 @@ function renderSuSystem() {
   $('suAiList').innerHTML = SU_AI_KEYS.map(k =>
     suOptCard(k, SU_SYSTEMS[k].display, suState.aiKey === k, "selectSuAi('" + k + "')", SU_CAT_ICONS.ai)
   ).join('');
-  if (suState.followKey === 'pc5' && suState.game === 'TRX 1Min') suState.followKey = 'bs';   // PC5 — WinGo only
-  const followKeys = suState.game === 'TRX 1Min' ? SU_FOLLOW_KEYS : SU_FOLLOW_KEYS.concat(['pc5']);
+  if (suState.followKey === 'pc5') suState.followKey = 'bs';   // v1.33 — PC5 removed
+  const followKeys = SU_FOLLOW_KEYS;
   $('suFollowList').innerHTML = followKeys.map(k =>
     suOptCard(k, SU_SYSTEMS[k].display, suState.followKey === k, "selectSuFollow('" + k + "')", SU_CAT_ICONS.follow)
   ).join('');
@@ -6433,7 +6488,6 @@ function renderSuPredList() {
   const pc = SU_PRED_CATS[suState.game] || {};
   const preds = (pc[suState.sysCat] || []).slice();
   if (suState.sysCat === 'hash' && suState.game === 'TRX 1Min' && preds.indexOf('hv5') === -1) preds.push('hv5');   // HV5 — Trx1Min hash only
-  if (suState.sysCat === 'hash' && suState.game !== 'TRX 1Min' && (SU_PRED_CATS[suState.game] || {}).hash && preds.indexOf('pc5') === -1) preds.push('pc5');   // PC5 — WinGo Premium Code
   const icoEl = $('suPredIco');
   if (icoEl) icoEl.className = 'fa-solid ' + (SU_CAT_ICONS[suState.sysCat] || 'fa-hashtag') + ' dd-ico';   // icon က category လိုက်ပြောင်း
   if (!preds.length) { suState.predKey = ''; $('suPredList').innerHTML = ''; return; }
@@ -6456,7 +6510,6 @@ function renderSuAbilities() {
   // v1.24 — No-1 — Safe Mod / Profit Mod — Betting System ဘာဖြစ်ဖြစ် ဖွင့်လို့ရမယ် (Mini App / Signal
   //   Channel gate ဖြုတ်ပြီး) · v1.24 — No-2 — Entry Layer row ထပ်း — Win Stop / Lose Stop / Win
   //   Progression ကလွဲပြီး ကျန် ability အားလုံးနဲ့ conflict (suToggleAbility မှာ စီစဉ်မယ်)
-  let suAbPrevGrp = 0;
   $('suAbilityList').innerHTML = SU_ABILITY_FORM.map(d => {
     // Safe တွေ (Opposite/Win/Lose Streak Follow Safe) — parent Follow ဖွင့်မှ ဖွင့်လို့ရမယ်
     const parent = SU_SAFE_PARENTS[d.key];
@@ -6465,9 +6518,7 @@ function renderSuAbilities() {
     // No-4 — Count ကို Row ထဲ မပြတော့ဘူး — ••• က Switch ရဲ့ ရှေ့မှာ · ခွာခွာလေး နေရာချထား (margin)
     let mid = '';
     if (on && (d.hasN || d.pairs || d.r05)) mid = '<button class="cnt-more" onclick="cntOpen(\'su\', \'' + d.key + '\', event)" aria-label="Edit count">•••</button>';
-    const suAbGap = suAbPrevGrp && d.grp && d.grp !== suAbPrevGrp;
-    if (d.grp) suAbPrevGrp = d.grp;
-    const suAbStyle = (locked ? 'opacity:0.5;' : '') + (suAbGap ? 'margin-top:10px;' : '');
+    const suAbStyle = (locked ? 'opacity:0.5;' : '');
     return '<div class="switch-row"' + (suAbStyle ? ' style="' + suAbStyle + '"' : '') + '>' +
       '<div class="switch-info" style="flex:1; min-width:0;"><div class="sw-name"><i class="fa-solid ' + d.icon + ' ab-ico"></i><span class="fit1">' + d.label + '</span></div></div>' +
       '<div class="ab-mid">' + mid + '</div>' +
@@ -6490,14 +6541,14 @@ function suPermAsk(key) {
   suPermKey = key;
   const label = (d && d.label) || key;
   const T = $('suPermTitle'), B = $('suPermBody'), O = $('suPermOverlay');
-  if (T) T.textContent = 'Entry Layer Permission';
+  if (T) T.textContent = t('Entry Layer ခွင့်ပြုချက်', 'Entry Layer Permission');
   if (B) {
     if (key === 'el') {
       // No-1 — Entry Layer ဖွင့်မယ် — ဖွင့်ထားတဲ့ တွဲဖွင့်ခွင့်မပြု ability တွေ ပိတ်ခံရမယ်
       const names = suConflictLabels();
-      B.textContent = 'Enabling Entry Layer will turn these abilities off: ' + names.join(', ') + '. Do you allow this?';
+      B.textContent = t('Entry Layer ဖွင့်ရင် ဒီ ability တွေ ပိတ်သွားမယ် — ' + names.join(', ') + '။ ခွင့်ပြုမလား?', 'Enabling Entry Layer will turn these abilities off: ' + names.join(', ') + '. Do you allow this?');
     } else {
-      B.textContent = 'Entry Layer is enabled. Enabling "' + label + '" will turn Entry Layer off. Do you allow this?';
+      B.textContent = t('Entry Layer ဖွင့်ထားပြီး — "' + label + '" ကို ဖွင့်ရင် Entry Layer ပိတ်သွားမယ်။ ခွင့်ပြုမလား?', 'Entry Layer is enabled. Enabling "' + label + '" will turn Entry Layer off. Do you allow this?');
     }
   }
   if (O) O.classList.add('show');
@@ -6741,8 +6792,7 @@ function suCntClose() {
 // v1.7 — System number ↔ key (SetUp စာရင်းအစီအစဉ် — 1-11 AI/Follow · 12+ Prediction) — Lose Sys targets အတွက်
 function suExtraSysKey(game) {
   if (game === 'TRX 1Min') return 'hv5';                                              // HV5 — Trx1Min only
-  if (game === 'WinGo 30Sec' || game === 'WinGo 1Min') return 'pc5';                 // PC5 — WinGo 30/1 only
-  return null;
+  return null;   // v1.33 — PC5 removed
 }
 function suSysKeyByIdx(game, idx) {
   idx = Number(idx) || 0;
