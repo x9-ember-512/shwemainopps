@@ -3936,7 +3936,7 @@ function abBuildConfig(e, kind) {
     lskPairs: (Array.isArray(a.lskPairs) && a.lskPairs.length) ? a.lskPairs : [],
     wskPairs: (Array.isArray(a.wskPairs) && a.wskPairs.length) ? a.wskPairs : [],
     wsys: !!(Array.isArray(a.wsysPairs) && a.wsysPairs.length), wsysPairs: (Array.isArray(a.wsysPairs) && a.wsysPairs.length) ? a.wsysPairs : [],
-    r05: !!a.r05, r05Digit: (Number(a.r05Digit) === 0 ? 0 : 5), r05Skip: Math.min(20, Math.max(1, Number(a.r05Skip) || 1))
+    r05: !!a.r05, r05Digit: suR05Norm(a.r05Digit), r05Skip: Math.min(20, Math.max(1, Number(a.r05Skip) || 1))
   };
   // v1.7 — Lose Sys Betting System targets — backend က system နံပါတ်/နာမည်/channel သိအောင် list နဲ့ ပို့
   //   Target = Prediction Channel systems ပဲ (AI Pattern / Follow Bet က backend မှာ မလောင်းနိုင်ဘူး)
@@ -4361,6 +4361,7 @@ function stopBetTicker() { if (betTimerIv) { clearInterval(betTimerIv); betTimer
 let betApiFetch = {};    // v1.15 — No-8 — CD 0 မှာ API result fetch state (gameKey → {period, busy})
 let betSwitching = null; // Game ပြောင်း Animation အတွင်း ထပ်နှိပ်မိတာ ကာကွယ်
 let betShownKey = null, betShownFirst = null, betShownLen = -1;   // လက်ရှိ ပြထားတဲ့ data — မပြောင်းရင် ထပ်မဆွဲဘူး
+let betShownSig = null;   // row content signature (Premium Code / Hash / BlockHeight စသည့် field ပြောင်းရင် ပြန်ဆွဲ)
 let betShownIds = [];   // v1.28 — C — ဇယားထဲ ပြထားတဲ့ Period စာရင်း — row အသစ်တစ်ခုပဲ ထည့်ဖို့ နှိုင်းစစ်ရန်
 const BET_CD = { w30: 30, w1: 60, trx: 60 };   // တစ်ပွဲ အချိန် (စက္ကန့်)
 // v1.29 — Sync — Result ရောက်ချိန်နဲ့ Countdown/History ကို တစ်ပြိုင်နက် ထိန်းရန် state
@@ -4778,7 +4779,7 @@ function betRenderTable(opts) {
   head.innerHTML = '<tr>' + cols.map(c => '<th' + (c.tc ? ' class="tc"' : '') + '>' + esc(c.label) + '</th>').join('') + '</tr>';
   if (!list) {
     body.innerHTML = '';
-    betShownKey = null; betShownFirst = null; betShownLen = -1; betShownIds = [];
+    betShownKey = null; betShownFirst = null; betShownLen = -1; betShownIds = []; betShownSig = null;
     if (scroll) scroll.style.display = 'none';
     if (empty) {
       empty.style.display = '';
@@ -4791,13 +4792,16 @@ function betRenderTable(opts) {
   if (scroll) scroll.style.display = '';
   if (empty) empty.style.display = 'none';
   const firstP = betPeriodOf(type, list[0]);
+  // v1.31 — No-2 — row အကြောင်းအရာ (Premium Code / Hash / BlockHeight စသဖြင့်) ပြောင်းရင် ပြန်ဆွဲ —
+  //   platform /results row ကို mirror feed row က အစားထိုးတဲ့အခါ firstP/Length မပြောင်းလို့ မပြင်ခဲ့ရဘူး
+  const sig = list.map(r => [betPeriodOf(type, r), r.number == null ? '' : r.number, r.premium == null ? '' : r.premium, r.hashValue || '', r.blockHeight == null ? '' : r.blockHeight, r.colour || r.color || '', r.result || ''].join('~')).join('|');
   // Data အတူတူပဲ — ထပ်ဆွဲတာ/Animation ထပ်ဖြစ်တာ မလုပ်ဘူး
-  if (!opts.force && betShownKey === betGame && betShownFirst === firstP && betShownLen === list.length) return;
+  if (!opts.force && betShownKey === betGame && betShownFirst === firstP && betShownLen === list.length && betShownSig === sig) return;
   let anim = opts.anim || 'none';
   if (anim === 'auto') anim = (betShownKey === betGame && betShownFirst !== null && betShownFirst !== firstP) ? 'first' : 'none';
   const ids = list.map(r => betPeriodOf(type, r));
   // v1.28 — C — Result အသစ် ရောက်ရင် row အသစ်တွေကိုပဲ ထိပ်ကနေ ထည့်မယ် — table တစ်ခုလုံး ပြန်မဆွဲတော့ဘူး
-  if (!opts.force && anim !== 'all' && betShownKey === betGame && betShownIds.length && body.children.length === betShownIds.length) {
+  if (!opts.force && anim !== 'all' && betShownSig === sig && betShownKey === betGame && betShownIds.length && body.children.length === betShownIds.length) {
     const oldIds = betShownIds;
     let shift = -1;
     for (let k = 1; k < ids.length && k <= 8; k++) { if (ids[k] === oldIds[0]) { shift = k; break; } }
@@ -4811,14 +4815,14 @@ function betRenderTable(opts) {
         if (addHtml) body.insertAdjacentHTML('afterbegin', addHtml);
         const drop = oldIds.length - keep;
         for (let d = 0; d < drop; d++) { if (body.lastElementChild) body.removeChild(body.lastElementChild); }
-        betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length; betShownIds = ids;
+        betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length; betShownIds = ids; betShownSig = sig;
         betUpdateLuckyPeriod();
         betRenderBalls();
         return;
       }
     }
   }
-  betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length; betShownIds = ids;
+  betShownKey = betGame; betShownFirst = firstP; betShownLen = list.length; betShownIds = ids; betShownSig = sig;
   let html = '';
   for (let i = 0; i < list.length; i++) html += betRowHtml(type, cols, list[i], anim, i);
   body.innerHTML = html;
@@ -5846,24 +5850,24 @@ const SU_SAFE_CHILDREN = { lfo: 'ops', ws: 'wss', ls: 'lss' };
 // Manual form — ability rows (order mirrors bot buildQuickSetupAbilityList)
 // No-7 — Ability နာမည် အသစ်တွေ (Form / Info Panel / History အားလုံးမှာ တစ်သမတ်တည်း)
 const SU_ABILITY_FORM = [
-  { key: 'op', label: 'Opposite Bet', icon: 'fa-wifi' },
-  { key: 'lfo', label: 'Follow Sys Opposite Bet', icon: 'fa-repeat', hasN: true, nKey: 'lfoTh', nMin: 1, nMax: 10, suffix: 'losses' },
-  { key: 'lsys', label: 'Lose Sys Betting System', icon: 'fa-repeat', pairs: 'lsys' },
-  { key: 'wStop', label: 'Win Stop', icon: 'fa-flag-checkered', hasN: true, nKey: 'wStopAmt', nMin: 100, suffix: 'K' },
-  { key: 'lStop', label: 'Lose Stop', icon: 'fa-hand', hasN: true, nKey: 'lStopAmt', nMin: 100, suffix: 'K' },
-  { key: 'ws', label: 'Win Streak Follow', icon: 'fa-arrow-trend-up', hasN: true, nKey: 'wsTh', nMin: 1, nMax: 5, suffix: 'Th' },
-  { key: 'ls', label: 'Lose Streak Follow', icon: 'fa-arrow-trend-down', hasN: true, nKey: 'lsTh', nMin: 1, nMax: 5, suffix: 'Th' },
-  { key: 'wss', label: 'Win Streak Follow Safe', icon: 'fa-shield-halved' },
-  { key: 'lss', label: 'Lose Streak Follow Safe', icon: 'fa-shield-halved' },
-  { key: 'ops', label: 'Follow Sys Opposite Safe', icon: 'fa-shield-halved' },
-  { key: 'wp', label: 'Win Progression', icon: 'fa-arrow-up-right-dots' },
-  { key: 'sm', label: 'Safe Mod', icon: 'fa-shield-halved' },
-  { key: 'pm', label: 'Profit Mod', icon: 'fa-chart-column' },
-  { key: 'lsk', label: 'Lose Sys Skipped', icon: 'fa-ban', pairs: 'lsk' },
-  { key: 'wsys', label: 'Win Sys Betting System', icon: 'fa-repeat', pairs: 'wsys' },
-  { key: 'wsk', label: 'Win Sys Skipped', icon: 'fa-ban', pairs: 'wsk' },
-  { key: 'r05', label: 'Results 0/5 Skipped', icon: 'fa-ban', r05: true },
-  { key: 'el', label: 'Entry Layer', icon: 'fa-layer-group', hasN: true, nKey: 'elTh', nMin: 1, nMax: 20, suffix: 'Cont' }
+  { key: 'el', label: 'Entry Layer', icon: 'fa-layer-group', hasN: true, nKey: 'elTh', nMin: 1, nMax: 20, suffix: 'Cont', grp: 1 },
+  { key: 'op', label: 'Opposite Bet', icon: 'fa-wifi', grp: 1 },
+  { key: 'lfo', label: 'Follow Sys Opposite Bet', icon: 'fa-repeat', hasN: true, nKey: 'lfoTh', nMin: 1, nMax: 10, suffix: 'losses', grp: 1 },
+  { key: 'lsys', label: 'Lose Sys Betting System', icon: 'fa-repeat', pairs: 'lsys', grp: 2 },
+  { key: 'wsys', label: 'Win Sys Betting System', icon: 'fa-repeat', pairs: 'wsys', grp: 2 },
+  { key: 'lsk', label: 'Lose Sys Skipped', icon: 'fa-ban', pairs: 'lsk', grp: 3 },
+  { key: 'wsk', label: 'Win Sys Skipped', icon: 'fa-ban', pairs: 'wsk', grp: 3 },
+  { key: 'r05', label: 'Results 0/5 Skipped', icon: 'fa-ban', r05: true, grp: 3 },
+  { key: 'ls', label: 'Lose Streak Follow', icon: 'fa-arrow-trend-down', hasN: true, nKey: 'lsTh', nMin: 1, nMax: 5, suffix: 'Th', grp: 4 },
+  { key: 'ws', label: 'Win Streak Follow', icon: 'fa-arrow-trend-up', hasN: true, nKey: 'wsTh', nMin: 1, nMax: 5, suffix: 'Th', grp: 4 },
+  { key: 'wss', label: 'Win Streak Follow Safe', icon: 'fa-shield-halved', grp: 5 },
+  { key: 'lss', label: 'Lose Streak Follow Safe', icon: 'fa-shield-halved', grp: 5 },
+  { key: 'ops', label: 'Follow Sys Opposite Safe', icon: 'fa-shield-halved', grp: 5 },
+  { key: 'wStop', label: 'Win Stop', icon: 'fa-flag-checkered', hasN: true, nKey: 'wStopAmt', nMin: 100, suffix: 'K', grp: 6 },
+  { key: 'lStop', label: 'Lose Stop', icon: 'fa-hand', hasN: true, nKey: 'lStopAmt', nMin: 100, suffix: 'K', grp: 6 },
+  { key: 'wp', label: 'Win Progression', icon: 'fa-arrow-up-right-dots', grp: 7 },
+  { key: 'sm', label: 'Safe Mod', icon: 'fa-shield-halved', grp: 7 },
+  { key: 'pm', label: 'Profit Mod', icon: 'fa-chart-column', grp: 7 }
 ];
 
 let suMode = localStorage.getItem('shweSetupMode') || '';
@@ -5884,7 +5888,7 @@ function suDefaultState() {
       lsk: false, lskPairs: [{ L: 2, S: 1 }],
       wsys: false, wsysPairs: [{ W: 2, C: 12 }],
       wsk: false, wskPairs: [{ W: 2, S: 1 }],
-      r05: false, r05Digit: 5, r05Skip: 1
+      r05: false, r05Digit: '5', r05Skip: 1
     }
   };
 }
@@ -6023,6 +6027,7 @@ function suLoseSysOptions(game) {
   const opts = [];
   for (let i = 1; i <= SU_FIXED_SYS_COUNT; i++) opts.push({ idx: i, label: String(i) });
   (SU_PREDICTIONS[game] || []).forEach(() => opts.push({ idx: opts.length + 1, label: String(opts.length + 1) }));
+  if (suExtraSysKey(game)) opts.push({ idx: opts.length + 1, label: String(opts.length + 1) });   // PC5 / HV5
   opts.push({ idx: opts.length + 1, label: 'Disabled', disabled: true });
   return opts;
 }
@@ -6125,7 +6130,7 @@ function suApplyQuickPayload(data) {
   out.wsys = (ab.wsys && wsysValid.length) ? wsysValid.map(p => ({ W: p.W, C: p.C })) : 0;
   // Results 0/5 Skipped — 0 or 5 + Skip count
   out.r05 = ab.r05 ? 1 : 0;
-  out.r05Digit = Number(ab.r05Digit) === 0 ? 0 : 5;
+  out.r05Digit = suR05Norm(ab.r05Digit);
   out.r05Skip = Math.min(20, Math.max(1, Number(ab.r05Skip) || 1));
   return { game: data.game, betAmount: betAmount, bettingSystem: { t: sys.type || 'ai', k: bsk }, ab: out, adjustments: adjustments };
 }
@@ -6214,7 +6219,7 @@ function suAbilityItems(ab) {
     { name: 'Lose Sys Skipped', value: lskPairs.length ? lskPairs.map(p => 'L' + p.L + ' S' + p.S).join(' ') : 'Disabled', on: lskPairs.length > 0 },
     { name: 'Win Sys Betting System', value: wsysPairs.length ? wsysPairs.map(p => 'W' + p.W + ' C' + p.C).join(' ') : 'Disabled', on: wsysPairs.length > 0 },
     { name: 'Win Sys Skipped', value: wskPairs.length ? wskPairs.map(p => 'W' + p.W + ' S' + p.S).join(' ') : 'Disabled', on: wskPairs.length > 0 },
-    { name: 'Results 0/5 Skipped', value: ab.r05 ? ('Enable - ' + (Number(ab.r05Digit) === 0 ? 0 : 5) + ' Skip ' + (Number(ab.r05Skip) || 1)) : 'Disabled', on: !!ab.r05 },
+    { name: 'Results 0/5 Skipped', value: ab.r05 ? ('Enable - ' + suR05Lbl(ab.r05Digit) + ' Skip ' + (Number(ab.r05Skip) || 1)) : 'Disabled', on: !!ab.r05 },
     { name: 'Entry Layer', value: ab.el ? ('Enable - ' + (Number(ab.elTh) || 3)) : 'Disabled', on: !!ab.el }
   ];
 }
@@ -6428,6 +6433,7 @@ function renderSuPredList() {
   const pc = SU_PRED_CATS[suState.game] || {};
   const preds = (pc[suState.sysCat] || []).slice();
   if (suState.sysCat === 'hash' && suState.game === 'TRX 1Min' && preds.indexOf('hv5') === -1) preds.push('hv5');   // HV5 — Trx1Min hash only
+  if (suState.sysCat === 'hash' && suState.game !== 'TRX 1Min' && (SU_PRED_CATS[suState.game] || {}).hash && preds.indexOf('pc5') === -1) preds.push('pc5');   // PC5 — WinGo Premium Code
   const icoEl = $('suPredIco');
   if (icoEl) icoEl.className = 'fa-solid ' + (SU_CAT_ICONS[suState.sysCat] || 'fa-hashtag') + ' dd-ico';   // icon က category လိုက်ပြောင်း
   if (!preds.length) { suState.predKey = ''; $('suPredList').innerHTML = ''; return; }
@@ -6450,6 +6456,7 @@ function renderSuAbilities() {
   // v1.24 — No-1 — Safe Mod / Profit Mod — Betting System ဘာဖြစ်ဖြစ် ဖွင့်လို့ရမယ် (Mini App / Signal
   //   Channel gate ဖြုတ်ပြီး) · v1.24 — No-2 — Entry Layer row ထပ်း — Win Stop / Lose Stop / Win
   //   Progression ကလွဲပြီး ကျန် ability အားလုံးနဲ့ conflict (suToggleAbility မှာ စီစဉ်မယ်)
+  let suAbPrevGrp = 0;
   $('suAbilityList').innerHTML = SU_ABILITY_FORM.map(d => {
     // Safe တွေ (Opposite/Win/Lose Streak Follow Safe) — parent Follow ဖွင့်မှ ဖွင့်လို့ရမယ်
     const parent = SU_SAFE_PARENTS[d.key];
@@ -6458,7 +6465,10 @@ function renderSuAbilities() {
     // No-4 — Count ကို Row ထဲ မပြတော့ဘူး — ••• က Switch ရဲ့ ရှေ့မှာ · ခွာခွာလေး နေရာချထား (margin)
     let mid = '';
     if (on && (d.hasN || d.pairs || d.r05)) mid = '<button class="cnt-more" onclick="cntOpen(\'su\', \'' + d.key + '\', event)" aria-label="Edit count">•••</button>';
-    return '<div class="switch-row"' + (locked ? ' style="opacity:0.5;"' : '') + '>' +
+    const suAbGap = suAbPrevGrp && d.grp && d.grp !== suAbPrevGrp;
+    if (d.grp) suAbPrevGrp = d.grp;
+    const suAbStyle = (locked ? 'opacity:0.5;' : '') + (suAbGap ? 'margin-top:10px;' : '');
+    return '<div class="switch-row"' + (suAbStyle ? ' style="' + suAbStyle + '"' : '') + '>' +
       '<div class="switch-info" style="flex:1; min-width:0;"><div class="sw-name"><i class="fa-solid ' + d.icon + ' ab-ico"></i><span class="fit1">' + d.label + '</span></div></div>' +
       '<div class="ab-mid">' + mid + '</div>' +
       '<label class="switch"><input type="checkbox"' + (on ? ' checked' : '') + (locked ? ' disabled' : '') + ' onchange="suToggleAbility(\'' + d.key + '\', this.checked)"><span class="slider"></span></label></div>';
@@ -6554,20 +6564,25 @@ function suPairDefault(key) {
   if (key === 'wsk') return { W: 2, S: 1 };
   return { L: 2, S: 1 };
 }
+function suR05Norm(v) { const s = String(v == null ? '' : v).trim(); if (s === '05' || s === '0/5' || s === 'both') return '05'; if (Number(v) === 0) return '0'; return '5'; }
+function suR05Lbl(v) { const d = suR05Norm(v); return d === '05' ? '0/5' : d; }
 function cntR05Html() {
   const o = cntScope === 'su' ? suState.ab : ckSetup.abilities;
-  const dig = Number(o.r05Digit) === 0 ? 0 : 5;
+  const dig = suR05Norm(o.r05Digit);
   const sk = Number(o.r05Skip) || 1;
-  return '<div class="su-cnt-row"><span class="pair-tag">Result</span>' +
-    [0, 5].map(d => '<button type="button" class="btn ' + (d === dig ? 'btn-primary' : 'btn-ghost') + '" style="flex:1;" onclick="cntR05Set(\'digit\',' + d + ')">' + d + '</button>').join('') +
+  const btn = (v, lbl) => '<button type="button" class="btn ' + (v === dig ? 'btn-primary' : 'btn-ghost') + '" style="flex:1;" onclick="cntR05Set(\'digit\',\'' + v + '\')">' + lbl + '</button>';
+  const note = dig === '05'
+    ? t('Results History မှာ 0 သို့မဟုတ် 5 ကျရင် ပွဲ ' + sk + ' ပွဲ Skip မယ်', 'Skip ' + sk + ' round(s) when Results History shows 0 or 5')
+    : t('Results History မှာ ' + dig + ' ကျရင် ပွဲ ' + sk + ' ပွဲ Skip မယ်', 'Skip ' + sk + ' round(s) when Results History shows ' + dig);
+  return '<div class="su-cnt-row"><span class="pair-tag">Result</span>' + btn('0', '0') + btn('5', '5') + btn('05', '0/5') +
     '</div><div class="su-cnt-row" style="margin-top:10px;"><span class="pair-tag">Skip</span>' +
     '<input type="number" class="num-input" value="' + sk + '" min="1" max="20" oninput="cntR05Set(\'skip\', this.value)"></div>' +
-    '<div class="su-cnt-note">' + esc(t('Results History မှာ ' + dig + ' ကျရင် ပွဲ ' + sk + ' ပွဲ Skip မယ်', 'Skip ' + sk + ' round(s) when Results History shows ' + dig)) + '</div>';
+    '<div class="su-cnt-note">' + esc(note) + '</div>';
 }
 function cntR05Set(f, v) {
   const o = cntScope === 'su' ? suState.ab : ckSetup.abilities;
   if (!o) return;
-  if (f === 'digit') { o.r05Digit = Number(v) === 0 ? 0 : 5; const w = $('cntR05Wrap'); if (w) w.innerHTML = cntR05Html(); }
+  if (f === 'digit') { o.r05Digit = suR05Norm(v); const w = $('cntR05Wrap'); if (w) w.innerHTML = cntR05Html(); }
   else o.r05Skip = Math.min(20, Math.max(1, parseInt(v, 10) || 1));
 }
 function cntOpen(scope, key, ev) {
@@ -6667,7 +6682,7 @@ function cntConfirm() {
   }
   if (cntDef.r05) {
     const o = cntScope === 'su' ? suState.ab : ckSetup.abilities;
-    o.r05Digit = Number(o.r05Digit) === 0 ? 0 : 5;
+    o.r05Digit = suR05Norm(o.r05Digit);
     o.r05Skip = Math.min(20, Math.max(1, parseInt(o.r05Skip, 10) || 1));
   }
   if (cntScope === 'su') suState.ab[cntKey] = true; else ckSetup.abilities[cntKey] = true;
@@ -6724,26 +6739,43 @@ function suCntClose() {
 })();
 // v1.22 — B-3.4 — dead code ဖျက် — suSysNameByIdx က ဘယ်နေရာမှ မခေါ်တော့ဘူး
 // v1.7 — System number ↔ key (SetUp စာရင်းအစီအစဉ် — 1-11 AI/Follow · 12+ Prediction) — Lose Sys targets အတွက်
+function suExtraSysKey(game) {
+  if (game === 'TRX 1Min') return 'hv5';                                              // HV5 — Trx1Min only
+  if (game === 'WinGo 30Sec' || game === 'WinGo 1Min') return 'pc5';                 // PC5 — WinGo 30/1 only
+  return null;
+}
 function suSysKeyByIdx(game, idx) {
   idx = Number(idx) || 0;
   if (idx >= 1 && idx <= SU_AI_KEYS.length) return SU_AI_KEYS[idx - 1] || null;
   if (idx <= SU_AI_KEYS.length + SU_FOLLOW_KEYS.length) return SU_FOLLOW_KEYS[idx - SU_AI_KEYS.length - 1] || null;
-  return (SU_PREDICTIONS[game] || [])[idx - SU_AI_KEYS.length - SU_FOLLOW_KEYS.length - 1] || null;
+  const fixed = SU_AI_KEYS.length + SU_FOLLOW_KEYS.length;
+  const preds = SU_PREDICTIONS[game] || [];
+  if (idx <= fixed + preds.length) return preds[idx - fixed - 1] || null;
+  const ex = suExtraSysKey(game);
+  if (ex && idx === fixed + preds.length + 1) return ex;
+  return null;
 }
 function suSysIdxOfKey(game, key) {
   const i = SU_AI_KEYS.indexOf(key); if (i >= 0) return i + 1;
   const j = SU_FOLLOW_KEYS.indexOf(key); if (j >= 0) return SU_AI_KEYS.length + j + 1;
-  const k = (SU_PREDICTIONS[game] || []).indexOf(key);
-  return k >= 0 ? SU_AI_KEYS.length + SU_FOLLOW_KEYS.length + k + 1 : 0;
+  const fixed = SU_AI_KEYS.length + SU_FOLLOW_KEYS.length;
+  const preds = SU_PREDICTIONS[game] || [];
+  const k = preds.indexOf(key);
+  if (k >= 0) return fixed + k + 1;
+  const ex = suExtraSysKey(game);
+  if (ex && key === ex) return fixed + preds.length + 1;
+  return 0;
 }
 function suCNamedOptions(game) {
   // v1.18 — No-4 — full list like old bot buildLoseSysListForGame(): 1-5 AI Pattern · 6-11 Follow Bet ·
-  //   12+ predictions (12 S-1 · 13 S-2 · mini V1.1-V1.3 · Hash/Premium Code) — nothing missing
+  //   12+ predictions (12 S-1 · 13 S-2 · mini V1.1-V1.4 · Hash/Premium Code) — nothing missing
   const out = [];
   SU_AI_KEYS.forEach((k, i) => out.push({ v: String(i + 1), label: (i + 1) + ' · ' + (SU_SYSTEMS[k].display || k) }));
   SU_FOLLOW_KEYS.forEach((k, i) => { const n = SU_AI_KEYS.length + i + 1; out.push({ v: String(n), label: n + ' · ' + (SU_SYSTEMS[k].display || k) }); });
   const fixed = SU_AI_KEYS.length + SU_FOLLOW_KEYS.length;
   (SU_PREDICTIONS[game] || []).forEach((k, i) => { const n = fixed + 1 + i; if (isV14Blocked(k)) return; out.push({ v: String(n), label: n + ' · ' + ((SU_SYSTEMS[k] || {}).display || k) }); });
+  const ex = suExtraSysKey(game);
+  if (ex && SU_SYSTEMS[ex]) { const n = fixed + (SU_PREDICTIONS[game] || []).length + 1; out.push({ v: String(n), label: n + ' · ' + SU_SYSTEMS[ex].display }); }
   return out;
 }
 // v1.18 — No-3/No-4 — Lose Sys target descriptor for any system number (AI/Follow → pattern · Hash/Code · Prediction)
@@ -6751,6 +6783,7 @@ function suLoseSysTargetOf(game, key, idx) {
   const s = SU_SYSTEMS[key] || {};
   if (!key || !s.display) return null;
   if (s.type === 'ai' || s.type === 'follow') return { type: 'pattern', key: key, label: s.display, channelKey: '' };
+  if (s.type === 'pc5' || s.type === 'hv5') return { type: s.type, key: key, label: s.display, channelKey: '' };
   if (s.cat === 'hash') return { type: 'code', key: key, label: s.display, channelKey: s.channelKey || '', mode: String(key).indexOf('trx') === 0 ? 'hash_value' : 'premium_code' };
   if (s.channelKey) return { type: 'prediction', key: key, label: s.display, channelKey: s.channelKey };
   return null;
@@ -6843,7 +6876,7 @@ function manualConfirm() {
     .filter(p => p.W >= 1 && p.C >= 1 && p.C !== disIdx) : [];
   out.wsys = wsysPairs.length ? wsysPairs : 0;
   out.r05 = a.r05 ? 1 : 0;
-  out.r05Digit = Number(a.r05Digit) === 0 ? 0 : 5;
+  out.r05Digit = suR05Norm(a.r05Digit);
   out.r05Skip = Math.min(20, Math.max(1, parseInt(a.r05Skip, 10) || 1));
   suPending = {
     source: 'manual', code: null, name: name, game: suState.game, betAmount: betAmount,
@@ -7045,7 +7078,7 @@ function suEditSetup(id) {
     wsysPairs: (Array.isArray(a.wsys) && a.wsys.length) ? a.wsys.map(p => ({ W: p.W, C: p.C })) : [{ W: 2, C: 12 }],
     wsk: Array.isArray(a.wskPairs) && a.wskPairs.length > 0,
     wskPairs: (Array.isArray(a.wskPairs) && a.wskPairs.length) ? a.wskPairs.map(p => ({ W: p.W, S: p.S })) : [{ W: 2, S: 1 }],
-    r05: !!a.r05, r05Digit: Number(a.r05Digit) === 0 ? 0 : 5, r05Skip: Math.min(20, Math.max(1, Number(a.r05Skip) || 1))
+    r05: !!a.r05, r05Digit: suR05Norm(a.r05Digit), r05Skip: Math.min(20, Math.max(1, Number(a.r05Skip) || 1))
   };
   const cats = suCatsForGame();
   if (cats.indexOf(st.sysCat) === -1) st.sysCat = cats[0];
